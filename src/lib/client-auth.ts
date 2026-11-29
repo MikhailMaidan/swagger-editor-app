@@ -126,12 +126,15 @@ export function getClientAuth(): ClientAuthState {
     };
   }
 
+  const tokenUserName = getUserNameFromToken(token);
+
   if (!cookieToken && token) {
     writeCookie(AUTH_TOKEN_COOKIE, token, COOKIE_LIFETIME);
+    writeCookie(AUTH_USER_COOKIE, tokenUserName, COOKIE_LIFETIME);
   }
 
   const cookieUserName = readCookie(AUTH_USER_COOKIE);
-  const userName = cookieUserName || getUserNameFromToken(token);
+  const userName = cookieUserName || tokenUserName;
 
   return {
     isAuthenticated: true,

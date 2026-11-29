@@ -67,6 +67,18 @@ describe("client auth helpers", () => {
     },
   );
 
+  it("repairs a stale display-name cookie when recovering a stored session", () => {
+    const token = createDemoToken("stored-user@example.com");
+    document.cookie = `${AUTH_USER_COOKIE}=Previous%20User; path=/`;
+    window.localStorage.setItem(AUTH_TOKEN_COOKIE, token);
+
+    expect(getClientAuth()).toEqual({
+      isAuthenticated: true,
+      userName: "Stored User",
+    });
+    expect(document.cookie).toContain(`${AUTH_USER_COOKIE}=Stored%20User`);
+  });
+
   it("uses cookie authentication when local storage is unavailable", () => {
     const setItemSpy = vi
       .spyOn(Storage.prototype, "setItem")
