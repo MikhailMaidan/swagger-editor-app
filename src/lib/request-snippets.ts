@@ -338,7 +338,11 @@ function quotePhp(value: string) {
 }
 
 function quotePowerShell(value: string) {
-  return `'${value.replaceAll("'", "''")}'`;
+  // PowerShell also treats the typographic quotes ‘ ’ ‚ ‛ as single quotes, so
+  // a pasted "Mike’s API" would otherwise end the string early (breaking the
+  // script, or running the rest of the value as code). Each is escaped by
+  // doubling it, the same as the ASCII apostrophe.
+  return `'${value.replace(/['‘’‚‛]/g, (quote) => quote + quote)}'`;
 }
 
 function quoteShell(value: string) {

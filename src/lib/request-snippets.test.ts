@@ -279,6 +279,24 @@ describe("request snippets", () => {
     expect(sent!.headers["Content-Type"]).toBe("application/json");
   });
 
+  it("escapes typographic single quotes that PowerShell treats as delimiters", () => {
+    // ‘ ’ ‚ ‛ close a PowerShell single-quoted string just like ', so leaving
+    // them undoubled broke the script and let the rest of a value run as code.
+    const code = createRequestCode("powershell", {
+      ...jsonRequest,
+      contentType: "text/plain",
+      parameters: [
+        { location: "header", name: "X-Owner", value: "Mike’s API" },
+      ],
+      requestBody: "a‘b’c‚d‛e'f’; Write-Output INJECTED",
+    });
+
+    expect(code).toContain(`'X-Owner' = 'Mike’’s API'`);
+    expect(code).toContain(
+      `$body = 'a‘‘b’’c‚‚d‛‛e''f’’; Write-Output INJECTED'`,
+    );
+  });
+
   it("escapes language-specific interpolation and quoting", () => {
     const tricky: RequestCodeInput = {
       ...jsonRequest,
