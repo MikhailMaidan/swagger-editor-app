@@ -839,7 +839,11 @@ function createHttpieSnippet(request: SnippetRequest) {
 
   for (const [name, value] of request.headers) {
     // HTTPie removes a header written as `Name:`; `Name;` sends it empty.
-    parts.push(quoteShell(value ? `${name}:${value}` : `${name};`));
+    // `Name:@path` reads the value from a local file, so a value that starts
+    // with "@" (e.g. a handle like "@mike") would silently send that file's
+    // contents instead; `\@` makes HTTPie treat the "@" literally.
+    const literalValue = value.startsWith("@") ? `\\${value}` : value;
+    parts.push(quoteShell(value ? `${name}:${literalValue}` : `${name};`));
   }
 
   return parts.join(" \\\n  ");

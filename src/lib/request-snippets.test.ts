@@ -279,6 +279,22 @@ describe("request snippets", () => {
     expect(sent!.headers["Content-Type"]).toBe("application/json");
   });
 
+  it("stops HTTPie reading a header value that starts with @ from a local file", () => {
+    // `Name:@path` is HTTPie's header-from-file syntax; `\@` keeps it literal.
+    const code = createRequestCode("httpie", {
+      ...jsonRequest,
+      parameters: [
+        { location: "header", name: "X-User", value: "@mike" },
+        { location: "header", name: "X-Email", value: "a@b.com" },
+      ],
+    });
+
+    expect(code).toContain(`'X-User:\\@mike'`);
+    expect(code).not.toContain(`'X-User:@mike'`);
+    // Only a leading "@" can form the file separator; later ones are literal.
+    expect(code).toContain(`'X-Email:a@b.com'`);
+  });
+
   it("escapes typographic single quotes that PowerShell treats as delimiters", () => {
     // ‘ ’ ‚ ‛ close a PowerShell single-quoted string just like ', so leaving
     // them undoubled broke the script and let the rest of a value run as code.
