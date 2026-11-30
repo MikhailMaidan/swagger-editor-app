@@ -8,6 +8,22 @@ describe("translations", () => {
     );
   });
 
+  it("uses the same {placeholders} in every language", () => {
+    // Matching keys aren't enough: a misspelt or missing placeholder in one
+    // language shows up as literal "{name}" text or silently drops the value.
+    const placeholders = (message: string) =>
+      [...new Set(message.match(/\{\w+\}/g) ?? [])].sort();
+    const english: Record<string, string> = translations.en;
+    const russian: Record<string, string> = translations.ru;
+
+    const mismatches = Object.keys(english).filter(
+      (key) =>
+        placeholders(english[key]).join() !== placeholders(russian[key]).join(),
+    );
+
+    expect(mismatches).toEqual([]);
+  });
+
   it("supports simple interpolation", () => {
     expect(translate("en", "workspace.version", { version: "1.0.0" })).toBe(
       "Version 1.0.0",
