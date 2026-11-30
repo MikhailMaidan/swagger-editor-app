@@ -4459,6 +4459,7 @@ export const translations = {
     "workspace.parameterMinimum": "{name} must be at least {minimum}.",
     "workspace.parameterMinLength":
       "{name} must contain at least {minimum} characters.",
+    "workspace.parameterMultipleOf": "{name} must be a multiple of {divisor}.",
     "workspace.parameterNumber": "{name} must be a number.",
     "workspace.parameterPattern": "{name} must match {pattern}.",
     "workspace.parameterRequired": "{name} is required.",
@@ -9772,6 +9773,8 @@ export const translations = {
       "Параметр {name} должен быть не меньше {minimum}.",
     "workspace.parameterMinLength":
       "Параметр {name} должен содержать не менее {minimum} символов.",
+    "workspace.parameterMultipleOf":
+      "Параметр {name} должен быть кратен {divisor}.",
     "workspace.parameterNumber": "Параметр {name} должен быть числом.",
     "workspace.parameterPattern":
       "Параметр {name} должен соответствовать шаблону {pattern}.",

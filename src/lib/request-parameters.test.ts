@@ -280,6 +280,59 @@ describe("request parameter helpers", () => {
     expect(validate("99")).toEqual([]);
   });
 
+  it("enforces multipleOf without rejecting valid decimal steps", () => {
+    const result = parseOpenApiSchema(
+      JSON.stringify({
+        openapi: "3.1.0",
+        info: { title: "Steps", version: "1.0.0" },
+        paths: {
+          "/items": {
+            get: {
+              parameters: [
+                {
+                  in: "query",
+                  name: "pageSize",
+                  schema: { type: "integer", multipleOf: 10 },
+                },
+                {
+                  in: "query",
+                  name: "price",
+                  schema: { type: "number", multipleOf: 0.01 },
+                },
+                {
+                  in: "query",
+                  name: "ignored",
+                  schema: { type: "number", multipleOf: 0 },
+                },
+              ],
+              responses: { "200": { description: "OK" } },
+            },
+          },
+        },
+      }),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      return;
+    }
+
+    const [pageSize, price, ignored] = result.value.endpoints[0].parameters;
+    const codes = (parameter: EndpointParameter, value: string) =>
+      getRequestParameterValidationIssues([parameter], {
+        [getRequestParameterKey(parameter)]: value,
+      }).map((issue) => issue.code);
+
+    expect(codes(pageSize, "30")).toEqual([]);
+    expect(codes(pageSize, "25")).toEqual(["multiple-of"]);
+    expect(codes(price, "19.99")).toEqual([]);
+    expect(codes(price, "1000089.44")).toEqual([]);
+    expect(codes(price, "19.995")).toEqual(["multiple-of"]);
+    // A non-positive multipleOf is invalid JSON Schema and must be ignored.
+    expect(ignored.multipleOf).toBeUndefined();
+    expect(codes(ignored, "1.234")).toEqual([]);
+  });
+
   it("keeps the concrete type of OpenAPI 3.1 nullable type arrays", () => {
     const result = parseOpenApiSchema(
       JSON.stringify({

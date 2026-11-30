@@ -135,6 +135,7 @@ const parameterValidationMessageKeys: Record<
   "max-length": "workspace.parameterMaxLength",
   minimum: "workspace.parameterMinimum",
   "min-length": "workspace.parameterMinLength",
+  "multiple-of": "workspace.parameterMultipleOf",
   number: "workspace.parameterNumber",
   pattern: "workspace.parameterPattern",
 };

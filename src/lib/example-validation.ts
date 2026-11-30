@@ -1,5 +1,6 @@
 import YAML, { isAlias, isMap, isScalar, isSeq } from "yaml";
 import type { Node as YamlNode } from "yaml";
+import { isMultipleOf } from "./number-constraints";
 
 export type ExampleValidationKind =
   "header" | "parameter" | "request-body" | "response" | "schema";
@@ -556,9 +557,7 @@ function validateNumber(
   }
 
   if (typeof schema.multipleOf === "number" && schema.multipleOf > 0) {
-    const quotient = value / schema.multipleOf;
-
-    if (Math.abs(quotient - Math.round(quotient)) > 1e-9) {
+    if (!isMultipleOf(value, schema.multipleOf)) {
       issues.push(
         createIssue("multipleOf", instancePath, {
           divisor: String(schema.multipleOf),

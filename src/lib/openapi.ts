@@ -18,6 +18,7 @@ export type EndpointParameter = {
   maxLength?: number;
   minimum?: number;
   minLength?: number;
+  multipleOf?: number;
   pattern?: string;
   type?: string;
 };
@@ -642,6 +643,11 @@ function normalizeParameters(
       maxLength: readNonNegativeInteger(parameterSchema.maxLength),
       minimum: readFiniteNumber(parameterSchema.minimum),
       minLength: readNonNegativeInteger(parameterSchema.minLength),
+      // JSON Schema requires multipleOf to be strictly positive.
+      multipleOf:
+        (readFiniteNumber(parameterSchema.multipleOf) ?? 0) > 0
+          ? (parameterSchema.multipleOf as number)
+          : undefined,
       name: readString(parameter.name, "Unnamed parameter"),
       pattern: readString(parameterSchema.pattern),
       required: parameter.required === true || parameter.in === "path",

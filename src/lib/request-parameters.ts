@@ -1,4 +1,5 @@
 import type { EndpointParameter } from "./openapi";
+import { isMultipleOf } from "./number-constraints";
 import { getSelectedCharacterCount } from "./text-stats";
 
 const DECIMAL_NUMBER_PATTERN =
@@ -20,6 +21,7 @@ export type RequestParameterValidationCode =
   | "max-length"
   | "minimum"
   | "min-length"
+  | "multiple-of"
   | "number"
   | "pattern";
 
@@ -160,6 +162,15 @@ function validateParameterValue(
     ) {
       return createIssue(parameter, "exclusive-maximum", {
         maximum: String(parameter.exclusiveMaximum),
+      });
+    }
+
+    if (
+      parameter.multipleOf !== undefined &&
+      !isMultipleOf(numericValue, parameter.multipleOf)
+    ) {
+      return createIssue(parameter, "multiple-of", {
+        divisor: String(parameter.multipleOf),
       });
     }
   }

@@ -71,6 +71,11 @@ describe("example validation", () => {
     expect(validate({ exclusiveMinimum: 0 }, 0)).toEqual(["minimum@"]);
     expect(validate({ multipleOf: 0.1 }, 0.3)).toEqual([]);
     expect(validate({ multipleOf: 5 }, 12)).toEqual(["multipleOf@"]);
+    // A fixed absolute tolerance falsely rejected large valid cent amounts.
+    expect(validate({ multipleOf: 0.01 }, 1000089.44)).toEqual([]);
+    expect(validate({ multipleOf: 0.01 }, 1000089.445)).toEqual([
+      "multipleOf@",
+    ]);
     expect(validate({ format: "int32", type: "integer" }, 2 ** 31)).toEqual([
       "format@",
     ]);
