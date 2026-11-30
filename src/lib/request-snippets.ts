@@ -578,7 +578,26 @@ function createJavaSnippet(request: SnippetRequest) {
   ].join("\n");
 }
 
+// HttpRequestMessage.Headers.TryAddWithoutValidation returns false (and the
+// header is silently not sent) for these content headers; .NET only accepts
+// them on HttpContent.Headers. Content-Type is set by StringContent itself.
+const CSHARP_CONTENT_HEADERS = new Set([
+  "allow",
+  "content-disposition",
+  "content-encoding",
+  "content-language",
+  "content-length",
+  "content-location",
+  "content-md5",
+  "content-range",
+  "expires",
+  "last-modified",
+]);
+
 function createCSharpSnippet(request: SnippetRequest) {
+  const headers = withoutContentType(request.headers);
+  const isContentHeader = ([name]: [string, string]) =>
+    CSHARP_CONTENT_HEADERS.has(name.toLowerCase());
   const lines = [
     "using System;",
     "using System.Net.Http;",
@@ -586,16 +605,34 @@ function createCSharpSnippet(request: SnippetRequest) {
     "",
     "using var client = new HttpClient();",
     `using var request = new HttpRequestMessage(new HttpMethod(${quoteJsonStyle(request.method)}), ${quoteJsonStyle(request.url)});`,
-    ...withoutContentType(request.headers).map(
-      ([name, value]) =>
-        `request.Headers.TryAddWithoutValidation(${quoteJsonStyle(name)}, ${quoteJsonStyle(value)});`,
-    ),
+    ...headers
+      .filter((header) => !isContentHeader(header))
+      .map(
+        ([name, value]) =>
+          `request.Headers.TryAddWithoutValidation(${quoteJsonStyle(name)}, ${quoteJsonStyle(value)});`,
+      ),
   ];
 
   if (request.body !== null) {
     lines.push(
       `request.Content = new StringContent(${quoteJsonStyle(request.body)}, Encoding.UTF8, ${quoteJsonStyle(toMediaType(request.contentType))});`,
     );
+  }
+
+  for (const [name, value] of headers.filter(isContentHeader)) {
+    if (name.toLowerCase() === "content-length") {
+      lines.push(
+        `// Omitted ${quoteJsonStyle(name)}: HttpClient computes it from the body.`,
+      );
+    } else if (request.body === null) {
+      lines.push(
+        `// Omitted ${quoteJsonStyle(name)}: HttpClient sends content headers only with a request body.`,
+      );
+    } else {
+      lines.push(
+        `request.Content.Headers.TryAddWithoutValidation(${quoteJsonStyle(name)}, ${quoteJsonStyle(value)});`,
+      );
+    }
   }
 
   lines.push(

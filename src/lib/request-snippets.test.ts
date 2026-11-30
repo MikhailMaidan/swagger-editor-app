@@ -318,6 +318,49 @@ describe("request snippets", () => {
     expect(code).toContain(`.header("Content-Type", "application/json")`);
   });
 
+  it("adds C# content headers to the request content, where .NET accepts them", () => {
+    // request.Headers.TryAddWithoutValidation returns false for content
+    // headers, so they used to be silently dropped from the sent request.
+    const parameters = [
+      { location: "header" as const, name: "Content-Language", value: "en" },
+      { location: "header" as const, name: "expires", value: "0" },
+      { location: "header" as const, name: "Content-Length", value: "99" },
+      { location: "header" as const, name: "X-Trace-Id", value: "abc" },
+    ];
+    const code = createRequestCode("csharp", { ...jsonRequest, parameters });
+
+    expect(code).not.toContain(
+      `request.Headers.TryAddWithoutValidation("Content-Language"`,
+    );
+    expect(code).not.toContain(`TryAddWithoutValidation("Content-Length"`);
+    expect(code).toContain(
+      `request.Headers.TryAddWithoutValidation("X-Trace-Id", "abc");`,
+    );
+    const contentLine = code.indexOf("request.Content = new StringContent(");
+    const languageLine = code.indexOf(
+      `request.Content.Headers.TryAddWithoutValidation("Content-Language", "en");`,
+    );
+    expect(contentLine).toBeGreaterThan(-1);
+    expect(languageLine).toBeGreaterThan(contentLine);
+    expect(code).toContain(
+      `request.Content.Headers.TryAddWithoutValidation("expires", "0");`,
+    );
+    expect(code).toContain(
+      `// Omitted "Content-Length": HttpClient computes it from the body.`,
+    );
+
+    const bodiless = createRequestCode("csharp", {
+      ...jsonRequest,
+      method: "get",
+      requestBody: "",
+      parameters,
+    });
+    expect(bodiless).not.toContain("request.Content");
+    expect(bodiless).toContain(
+      `// Omitted "Content-Language": HttpClient sends content headers only with a request body.`,
+    );
+  });
+
   it("escapes typographic single quotes that PowerShell treats as delimiters", () => {
     // ‘ ’ ‚ ‛ close a PowerShell single-quoted string just like ', so leaving
     // them undoubled broke the script and let the rest of a value run as code.
