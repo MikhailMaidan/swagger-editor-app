@@ -529,6 +529,21 @@ function createGoSnippet(request: SnippetRequest) {
   return lines.join("\n");
 }
 
+// java.net.http.HttpRequest.Builder#header throws IllegalArgumentException
+// ("restricted header name") for these; JDK 11 rejects all nine, later JDKs
+// still reject the first five. The client sets the transport ones itself.
+const JAVA_RESTRICTED_HEADERS = new Set([
+  "connection",
+  "content-length",
+  "expect",
+  "host",
+  "upgrade",
+  "date",
+  "from",
+  "via",
+  "warning",
+]);
+
 function createJavaSnippet(request: SnippetRequest) {
   const publisher =
     request.body !== null
@@ -545,9 +560,10 @@ function createJavaSnippet(request: SnippetRequest) {
     "    public static void main(String[] args) throws Exception {",
     "        HttpRequest request = HttpRequest.newBuilder()",
     `            .uri(URI.create(${quoteJsonStyle(request.url)}))`,
-    ...request.headers.map(
-      ([name, value]) =>
-        `            .header(${quoteJsonStyle(name)}, ${quoteJsonStyle(value)})`,
+    ...request.headers.map(([name, value]) =>
+      JAVA_RESTRICTED_HEADERS.has(name.toLowerCase())
+        ? `            // Omitted ${quoteJsonStyle(name)}: Java's HttpClient rejects this restricted header.`
+        : `            .header(${quoteJsonStyle(name)}, ${quoteJsonStyle(value)})`,
     ),
     `            .method(${quoteJsonStyle(request.method)}, ${publisher})`,
     "            .build();",

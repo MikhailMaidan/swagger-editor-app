@@ -295,6 +295,29 @@ describe("request snippets", () => {
     expect(code).toContain(`'X-Email:a@b.com'`);
   });
 
+  it("omits headers that Java's HttpClient rejects as restricted", () => {
+    // HttpRequest.Builder#header throws "restricted header name" for these,
+    // so emitting them made the generated program crash before sending.
+    const code = createRequestCode("java", {
+      ...jsonRequest,
+      parameters: [
+        { location: "header", name: "Host", value: "api.example.com" },
+        { location: "header", name: "connection", value: "close" },
+        { location: "header", name: "Expect", value: "100-continue" },
+        { location: "header", name: "X-Trace-Id", value: "abc" },
+      ],
+    });
+
+    expect(code).not.toContain(`.header("Host"`);
+    expect(code).not.toContain(`.header("connection"`);
+    expect(code).not.toContain(`.header("Expect"`);
+    expect(code).toContain(
+      `// Omitted "Host": Java's HttpClient rejects this restricted header.`,
+    );
+    expect(code).toContain(`.header("X-Trace-Id", "abc")`);
+    expect(code).toContain(`.header("Content-Type", "application/json")`);
+  });
+
   it("escapes typographic single quotes that PowerShell treats as delimiters", () => {
     // ‘ ’ ‚ ‛ close a PowerShell single-quoted string just like ', so leaving
     // them undoubled broke the script and let the rest of a value run as code.
