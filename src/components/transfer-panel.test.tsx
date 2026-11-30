@@ -54,7 +54,6 @@ async function job(k: Key = "transfer.runAll") {
       expect(
         screen.queryByRole("button", { name: en["transfer.cancel"] }),
       ).not.toBeInTheDocument(),
-    { timeout: 7000 },
   );
 }
 function file(
@@ -443,7 +442,6 @@ describe("resumable byte-range studio", () => {
         expect(
           screen.queryByRole("button", { name: ru["transfer.cancel"] }),
         ).not.toBeInTheDocument(),
-      { timeout: 7000 },
     );
     expect(
       screen.getByRole("table", { name: ru["transfer.results"] }),

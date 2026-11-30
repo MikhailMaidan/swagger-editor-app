@@ -4,9 +4,11 @@ import React from "react";
 import { afterEach, beforeEach, vi } from "vitest";
 
 // waitFor/findBy* resolve as soon as their condition holds, so this only
-// matters for slow renders: under full-suite CPU contention the 1s default
-// let some heavy workspace assertions time out before the UI caught up.
-configure({ asyncUtilTimeout: 5000 });
+// matters for slow work: studio panels run real background analyses, and under
+// full-suite CPU contention those outlasted shorter budgets (which had grown
+// into ad-hoc 7-15s per-test overrides that still flaked). One generous
+// budget for every wait; it stays below the 30s per-test timeout.
+configure({ asyncUtilTimeout: 20_000 });
 
 // jsdom does not implement requestAnimationFrame; components that throttle
 // scroll/resize handlers through it need this to run in tests at all.

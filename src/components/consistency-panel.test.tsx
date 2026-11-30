@@ -41,7 +41,6 @@ async function idle() {
       expect(
         screen.queryByRole("button", { name: en["consistency.cancel"] }),
       ).not.toBeInTheDocument(),
-    { timeout: 10000 },
   );
 }
 async function job(key: Key) {

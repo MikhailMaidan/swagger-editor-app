@@ -37,7 +37,6 @@ async function idle() {
       expect(
         screen.queryByRole("button", { name: en["slo.cancel"] }),
       ).not.toBeInTheDocument(),
-    { timeout: 7000 },
   );
 }
 async function job(k: Key) {
@@ -367,7 +366,6 @@ describe("API SLO and error-budget studio", () => {
         expect(
           screen.queryByRole("button", { name: ru["slo.cancel"] }),
         ).not.toBeInTheDocument(),
-      { timeout: 7000 },
     );
     expect(screen.getByRole("status")).toHaveTextContent("18/18");
     expect(screen.getByLabelText(ru["slo.confidence"])).toHaveValue(

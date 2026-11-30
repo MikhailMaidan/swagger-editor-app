@@ -24,6 +24,35 @@ describe("translations", () => {
     expect(mismatches).toEqual([]);
   });
 
+  it("inserts values verbatim, even when they contain $ or {placeholders}", () => {
+    // Regex patterns from imported schemas are shown in this message.
+    expect(
+      translate("en", "workspace.parameterPattern", {
+        name: "code",
+        pattern: "^[^$']+$",
+      }),
+    ).toBe("code must match ^[^$']+$.");
+    expect(
+      translate("en", "workspace.parameterPattern", {
+        name: "Pricing $$ API",
+        pattern: "$&",
+      }),
+    ).toBe("Pricing $$ API must match $&.");
+    // A value must not be re-substituted as another placeholder.
+    expect(
+      translate("en", "workspace.parameterMaximum", {
+        maximum: "5",
+        name: "{maximum}",
+      }),
+    ).toBe("{maximum} must be at most 5.");
+  });
+
+  it("leaves placeholders without a matching value untouched", () => {
+    expect(translate("en", "workspace.parameterMaximum", { name: "limit" })).toBe(
+      "limit must be at most {maximum}.",
+    );
+  });
+
   it("supports simple interpolation", () => {
     expect(translate("en", "workspace.version", { version: "1.0.0" })).toBe(
       "Version 1.0.0",

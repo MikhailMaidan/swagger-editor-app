@@ -33,7 +33,6 @@ async function idle() {
       expect(
         screen.queryByRole("button", { name: en["queue.cancel"] }),
       ).not.toBeInTheDocument(),
-    { timeout: 7000 },
   );
 }
 async function job(k: Key) {
@@ -389,7 +388,6 @@ describe("background-job queue and worker studio", () => {
         expect(
           screen.queryByRole("button", { name: ru["queue.cancel"] }),
         ).not.toBeInTheDocument(),
-      { timeout: 7000 },
     );
     expect(screen.getByRole("status")).toHaveTextContent("10/10");
     expect(

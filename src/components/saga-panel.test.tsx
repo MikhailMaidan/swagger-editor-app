@@ -43,7 +43,6 @@ async function idle() {
       expect(
         screen.queryByRole("button", { name: en["saga.cancel"] }),
       ).not.toBeInTheDocument(),
-    { timeout: 8000 },
   );
 }
 async function job(key: Key) {

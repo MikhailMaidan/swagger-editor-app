@@ -39,7 +39,6 @@ async function idle() {
       expect(
         screen.queryByRole("button", { name: en["flag.cancel"] }),
       ).not.toBeInTheDocument(),
-    { timeout: 8000 },
   );
 }
 async function job(k: Key) {
@@ -465,7 +464,6 @@ describe("feature flags and progressive-rollout studio", () => {
         expect(
           screen.queryByRole("button", { name: ru["flag.cancel"] }),
         ).not.toBeInTheDocument(),
-      { timeout: 8000 },
     );
     expect(screen.getByRole("status")).toHaveTextContent("32/32");
     expect(

@@ -45,7 +45,6 @@ async function job(k: Key = "neg.runAll") {
       expect(
         screen.queryByRole("button", { name: en["neg.cancel"] }),
       ).not.toBeInTheDocument(),
-    { timeout: 7000 },
   );
 }
 function upload(
@@ -348,7 +347,6 @@ describe("content negotiation studio", () => {
     fireEvent.click(screen.getByRole("button", { name: ru["neg.runAll"] }));
     await waitFor(
       () => expect(screen.getByRole("status")).toHaveTextContent("36/36"),
-      { timeout: 7000 },
     );
     expect(
       screen.getByRole("table", { name: ru["neg.candidates"] }),

@@ -41,7 +41,6 @@ async function idle() {
       expect(
         screen.queryByRole("button", { name: en["eventStore.cancel"] }),
       ).not.toBeInTheDocument(),
-    { timeout: 8000 },
   );
 }
 async function job(k: Key) {
@@ -509,7 +508,6 @@ describe("event-sourced API and projection studio", () => {
         expect(
           screen.queryByRole("button", { name: ru["eventStore.cancel"] }),
         ).not.toBeInTheDocument(),
-      { timeout: 8000 },
     );
     expect(screen.getByRole("status")).toHaveTextContent("10/10");
     expect(

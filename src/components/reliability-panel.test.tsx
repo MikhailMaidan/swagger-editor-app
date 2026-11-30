@@ -38,14 +38,11 @@ async function setup(demo = false) {
 }
 async function job(key: Key = "rl.analyze") {
   click(key);
-  // A full analysis is real work and can outlast the default 5s wait when the
-  // whole suite runs in parallel; waitFor still resolves as soon as it ends.
   await waitFor(
     () =>
       expect(
         screen.queryByRole("button", { name: en["rl.cancel"] }),
       ).not.toBeInTheDocument(),
-    { timeout: 20_000 },
   );
 }
 function exported() {

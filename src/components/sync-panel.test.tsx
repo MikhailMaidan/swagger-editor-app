@@ -35,7 +35,6 @@ async function job(k: Key) {
       expect(
         screen.queryByRole("button", { name: en["sync.cancel"] }),
       ).not.toBeInTheDocument(),
-    { timeout: 7000 },
   );
 }
 async function setup(demo = false) {
@@ -374,7 +373,6 @@ describe("local-first synchronization studio", () => {
         expect(
           screen.queryByRole("button", { name: ru["sync.cancel"] }),
         ).not.toBeInTheDocument(),
-      { timeout: 7000 },
     );
     expect(screen.getByRole("status")).toHaveTextContent("9/9");
     expect(

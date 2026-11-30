@@ -10712,9 +10712,11 @@ export function translate(
     translations[language][key] || translations.en[key] || key,
   );
 
-  return Object.entries(params).reduce<string>(
-    (text, [paramKey, paramValue]) =>
-      text.replaceAll(`{${paramKey}}`, paramValue),
-    message,
+  // One pass with a replacer function: values often come from user or spec
+  // content (schema titles, regex patterns), and a string replacement would
+  // treat "$$", "$&", "$`" and "$'" in them as special patterns, while
+  // sequential replacements would re-substitute a value containing "{other}".
+  return message.replace(/\{([^{}]+)\}/g, (placeholder, paramKey: string) =>
+    Object.hasOwn(params, paramKey) ? params[paramKey] : placeholder,
   );
 }
