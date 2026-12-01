@@ -17,6 +17,39 @@ describe("HTTP cache header primitives", () => {
     expect(cacheDate("Fri, 01 Jan 2026 00:00:00 GMT")).toBeUndefined();
     expect(cacheDate("Thu, 01 Jan 2026 00:00:00 UTC")).toBeUndefined();
   });
+  it("accepts the obsolete RFC 850 and asctime HTTP-date formats (RFC 9110 §5.6.7)", () => {
+    const rfcExample = Date.parse("1994-11-06T08:49:37Z");
+    expect(cacheDate("Sun, 06 Nov 1994 08:49:37 GMT")).toBe(rfcExample);
+    expect(cacheDate("Sunday, 06-Nov-94 08:49:37 GMT")).toBe(rfcExample);
+    expect(cacheDate("Sun Nov  6 08:49:37 1994")).toBe(rfcExample);
+    expect(cacheDate("wed nov 16 08:49:37 1994")).toBe(
+      Date.parse("1994-11-16T08:49:37Z"),
+    );
+    // Two-digit years more than 50 years ahead belong to the previous century.
+    const year = new Date().getUTCFullYear();
+    const yy = String(year % 100).padStart(2, "0");
+    const weekday = new Date(Date.UTC(year, 0, 1))
+      .toUTCString()
+      .slice(0, 3);
+    const long = {
+      Sun: "Sunday",
+      Mon: "Monday",
+      Tue: "Tuesday",
+      Wed: "Wednesday",
+      Thu: "Thursday",
+      Fri: "Friday",
+      Sat: "Saturday",
+    }[weekday];
+    expect(cacheDate(`${long}, 01-Jan-${yy} 00:00:00 GMT`)).toBe(
+      Date.UTC(year, 0, 1),
+    );
+    // Same strictness as IMF-fixdate: wrong weekdays and roll-overs fail.
+    expect(cacheDate("Monday, 06-Nov-94 08:49:37 GMT")).toBeUndefined();
+    expect(cacheDate("Sun, 06-Nov-94 08:49:37 GMT")).toBeUndefined();
+    expect(cacheDate("Tue Feb 30 08:49:37 1994")).toBeUndefined();
+    expect(cacheDate("Sun Nov 6 08:49:37 1994")).toBeUndefined();
+    expect(cacheDate("Sun Nov  6 24:00:00 1994")).toBeUndefined();
+  });
   it("parses case-insensitive directives and quoted lists/escapes without splitting their commas", () => {
     const parsed = cacheControl(
       'Public, max-age="60", no-cache="Set-Cookie, X-Private", custom="a\\\"b"',

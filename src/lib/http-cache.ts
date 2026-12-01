@@ -108,18 +108,76 @@ export function cacheSeconds(
     return undefined;
   return Math.min(Number(value), 2147483648);
 }
+const MONTHS = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec";
+const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+const LONG_DAYS = [
+  "sunday",
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+];
+const imfFixdate = new RegExp(
+  `^(${DAYS.join("|")}), (\\d{2}) (${MONTHS}) (\\d{4}) (\\d{2}):(\\d{2}):(\\d{2}) gmt$`,
+);
+const rfc850Date = new RegExp(
+  `^(${LONG_DAYS.join("|")}), (\\d{2})-(${MONTHS})-(\\d{2}) (\\d{2}):(\\d{2}):(\\d{2}) gmt$`,
+);
+const asctimeDate = new RegExp(
+  `^(${DAYS.join("|")}) (${MONTHS}) ( \\d|\\d{2}) (\\d{2}):(\\d{2}):(\\d{2}) (\\d{4})$`,
+);
+/** RFC 9110 §5.6.7: recipients MUST accept IMF-fixdate and the obsolete
+ * RFC 850 and asctime formats. Dates are compared case-insensitively, and
+ * rolled-over fields or a weekday that doesn't match the date are rejected. */
 export function cacheDate(value?: string): number | undefined {
-  if (
-    !value ||
-    !/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d{2}:\d{2}:\d{2} GMT$/i.test(
-      value,
-    )
-  )
-    return undefined;
-  const parsed = Date.parse(value);
-  return Number.isFinite(parsed) &&
-    new Date(parsed).toUTCString().toLowerCase() === value.toLowerCase()
-    ? parsed
+  if (!value) return undefined;
+  const lower = value.toLowerCase();
+  let parts: [string, string, string, string, string, string, string];
+  let match: RegExpExecArray | null;
+  let twoDigitYear = false;
+  if ((match = imfFixdate.exec(lower))) {
+    const [, day, date, month, year, h, m, s] = match;
+    parts = [day, date, month, year, h, m, s];
+  } else if ((match = rfc850Date.exec(lower))) {
+    const [, day, date, month, year, h, m, s] = match;
+    parts = [DAYS[LONG_DAYS.indexOf(day)], date, month, year, h, m, s];
+    twoDigitYear = true;
+  } else if ((match = asctimeDate.exec(lower))) {
+    const [, day, month, date, h, m, s, year] = match;
+    parts = [day, date.trim(), month, year, h, m, s];
+  } else return undefined;
+  const [day, date, month, yearText, h, m, s] = parts;
+  let year = Number(yearText);
+  if (twoDigitYear) {
+    // A two-digit year more than 50 years ahead means the most recent past
+    // year with the same last two digits (RFC 9110 §5.6.7).
+    const current = new Date().getUTCFullYear();
+    year += current - (current % 100);
+    if (year > current + 50) year -= 100;
+  }
+  const fields = [
+    year,
+    MONTHS.split("|").indexOf(month),
+    Number(date),
+    Number(h),
+    Number(m),
+    Number(s),
+  ] as const;
+  const parsed = new Date(0);
+  parsed.setUTCFullYear(fields[0], fields[1], fields[2]);
+  parsed.setUTCHours(fields[3], fields[4], fields[5], 0);
+  const time = parsed.getTime();
+  return Number.isFinite(time) &&
+    parsed.getUTCFullYear() === fields[0] &&
+    parsed.getUTCMonth() === fields[1] &&
+    parsed.getUTCDate() === fields[2] &&
+    parsed.getUTCHours() === fields[3] &&
+    parsed.getUTCMinutes() === fields[4] &&
+    parsed.getUTCSeconds() === fields[5] &&
+    DAYS[parsed.getUTCDay()] === day
+    ? time
     : undefined;
 }
 export function cacheVary(headers: CacheHeaders): string[] | null {
