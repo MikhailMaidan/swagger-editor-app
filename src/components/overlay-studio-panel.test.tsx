@@ -1,0 +1,231 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import YAML from "yaml";
+import { OverlayStudioPanel } from "./overlay-studio-panel";
+import { setAppLanguage } from "./i18n-provider";
+import { writeTextToClipboard } from "@/lib/clipboard";
+import { downloadTextFile } from "@/lib/schema-download";
+import { overlayTranslations } from "@/lib/overlay-translations";
+
+vi.mock("@/lib/clipboard", () => ({ writeTextToClipboard: vi.fn() }));
+vi.mock("@/lib/schema-download", () => ({ downloadTextFile: vi.fn() }));
+
+const en = overlayTranslations.en;
+const original = YAML.stringify({
+  openapi: "3.1.0",
+  info: { title: "Shop", version: "1.0.0" },
+  paths: {
+    "/items": {
+      get: {
+        summary: "List items",
+        responses: { "200": { description: "OK" } },
+      },
+    },
+    "/legacy": {
+      get: {
+        deprecated: true,
+        responses: { "200": { description: "OK" } },
+      },
+    },
+  },
+});
+const button = (name: string) => screen.getByRole("button", { name });
+const change = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+async function setup() {
+  let editor = original;
+  const apply = vi.fn((value: string) => {
+    editor = value;
+  });
+  render(<OverlayStudioPanel getSchemaText={() => editor} onApply={apply} />);
+  fireEvent.click(screen.getByText(en["overlay.title"]));
+  await screen.findByRole("button", { name: en["overlay.runQuery"] });
+  return {
+    apply,
+    getEditor: () => editor,
+    edit: (text: string) => {
+      editor = text;
+    },
+  };
+}
+
+beforeEach(() => {
+  vi.mocked(writeTextToClipboard).mockReset().mockResolvedValue(true);
+  vi.mocked(downloadTextFile).mockReset().mockReturnValue(true);
+});
+
+describe("OverlayStudioPanel", () => {
+  it("runs JSONPath queries with normalized paths and explains invalid ones", async () => {
+    await setup();
+    fireEvent.click(button(en["overlay.runQuery"]));
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "1 nodes matched; showing 1.",
+    );
+    expect(
+      screen.getByText("$['paths']['/legacy']['get']"),
+    ).toBeInTheDocument();
+    change(en["overlay.query"], "$.paths[");
+    fireEvent.keyDown(screen.getByLabelText(en["overlay.query"]), {
+      key: "Enter",
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The query is not valid JSONPath (character 9).",
+    );
+    change(en["overlay.query"], "$[?length(@)]");
+    fireEvent.click(button(en["overlay.runQuery"]));
+    expect(screen.getByRole("alert")).toHaveTextContent("not well-typed");
+  });
+
+  it("previews, applies and undoes an overlay without requests or storage writes", async () => {
+    const { apply, getEditor } = await setup();
+    const network = vi.spyOn(globalThis, "fetch");
+    const storage = vi.spyOn(Storage.prototype, "setItem");
+    fireEvent.click(button(en["overlay.example"]));
+    fireEvent.click(button(en["overlay.preview"]));
+    const result = within(
+      screen.getByRole("region", { name: en["overlay.result"] }),
+    );
+    expect(
+      result.getByText(
+        "Public documentation overlay 1.0.0 · Overlay 1.1.0 · 3 actions · 2 changes",
+      ),
+    ).toBeVisible();
+    // Direct children only: each action also lists its matched paths.
+    const actions = Array.from(
+      result.getByRole("list", { name: en["overlay.actions"] }).children,
+    );
+    expect(actions).toHaveLength(3);
+    expect(actions[0]).toHaveTextContent("Action 1 · Update · 1 matched");
+    expect(actions[1]).toHaveTextContent("Action 2 · Remove · 1 matched");
+    expect(actions[2]).toHaveTextContent(en["overlay.warning.noMatch"]);
+    fireEvent.click(button(en["overlay.apply"]));
+    expect(apply).toHaveBeenCalledTimes(1);
+    const applied = YAML.parse(getEditor());
+    expect(applied.info["x-audience"]).toBe("public");
+    expect(applied.paths["/legacy"]).toEqual({});
+    expect(screen.getByRole("status")).toHaveTextContent(en["overlay.applied"]);
+    fireEvent.click(button(en["overlay.undo"]));
+    expect(getEditor()).toBe(original);
+    expect(network).not.toHaveBeenCalled();
+    expect(storage).not.toHaveBeenCalled();
+  });
+
+  it("refuses to apply a stale preview and points errors at the failing action", async () => {
+    const { apply, edit } = await setup();
+    fireEvent.click(button(en["overlay.example"]));
+    fireEvent.click(button(en["overlay.preview"]));
+    edit(original.replace("Shop", "Shop 2"));
+    fireEvent.click(button(en["overlay.apply"]));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      en["overlay.error.stale"],
+    );
+    expect(apply).not.toHaveBeenCalled();
+    change(
+      en["overlay.document"],
+      YAML.stringify({
+        overlay: "1.1.0",
+        info: { title: "T", version: "1" },
+        actions: [
+          { target: "$.info", update: { x: 1 } },
+          { target: "$.paths[?@.x ==]", remove: true },
+        ],
+      }),
+    );
+    fireEvent.click(button(en["overlay.preview"]));
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(`Action 2: ${en["overlay.error.target"]}`);
+    expect(alert).toHaveTextContent("$.paths[?@.x ==] (syntax, 16)");
+    expect(
+      screen.queryByRole("region", { name: en["overlay.result"] }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("generates a verified overlay from edits since a baseline", async () => {
+    const { apply, edit, getEditor } = await setup();
+    expect(button(en["overlay.generate"])).toBeDisabled();
+    fireEvent.click(button(en["overlay.captureBaseline"]));
+    fireEvent.click(button(en["overlay.generate"]));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      en["overlay.error.noChanges"],
+    );
+    const edited = YAML.parse(original);
+    edited.info.version = "2.0.0";
+    delete edited.paths["/legacy"];
+    edited.paths["/items"].get.tags = ["items"];
+    edit(YAML.stringify(edited));
+    fireEvent.click(button(en["overlay.generate"]));
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Generated 3 actions and verified that they reproduce the edits.",
+    );
+    const generated = YAML.parse(
+      (screen.getByLabelText(en["overlay.document"]) as HTMLTextAreaElement)
+        .value,
+    );
+    expect(generated.overlay).toBe("1.1.0");
+    expect(generated.info.title).toBe("Shop changes");
+    // The overlay targets the baseline: applying it there reproduces the edit.
+    edit(original);
+    fireEvent.click(button(en["overlay.preview"]));
+    fireEvent.click(button(en["overlay.apply"]));
+    expect(apply).toHaveBeenCalledTimes(1);
+    expect(YAML.parse(getEditor())).toEqual(edited);
+  });
+
+  it("imports overlay files and exports the overlay and result", async () => {
+    await setup();
+    const text = JSON.stringify({
+      overlay: "1.0.0",
+      info: { title: "Servers", version: "1" },
+      actions: [
+        { target: "$", update: { servers: [{ url: "https://staging" }] } },
+      ],
+    });
+    const file = new File([text], "overlay.json", {
+      type: "application/json",
+    });
+    Object.defineProperty(file, "text", { value: async () => text });
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText(en["overlay.file"]), {
+        target: { files: [file] },
+      });
+    });
+    expect(screen.getByRole("status")).toHaveTextContent(
+      en["overlay.imported"],
+    );
+    await act(async () => {
+      fireEvent.click(button(en["overlay.downloadOverlay"]));
+    });
+    expect(downloadTextFile).toHaveBeenLastCalledWith(
+      text,
+      "rsswag-overlay.json",
+      "application/json",
+    );
+    fireEvent.click(button(en["overlay.preview"]));
+    change(en["overlay.format"], "json");
+    await act(async () => {
+      fireEvent.click(button(en["overlay.downloadResult"]));
+    });
+    const [result, name, type] = vi.mocked(downloadTextFile).mock.calls.at(-1)!;
+    expect(JSON.parse(result).servers).toEqual([{ url: "https://staging" }]);
+    expect([name, type]).toEqual([
+      "rsswag-overlaid-openapi.json",
+      "application/json",
+    ]);
+    await act(async () => {
+      fireEvent.click(button(en["overlay.copyResult"]));
+    });
+    expect(writeTextToClipboard).toHaveBeenCalledWith(result);
+    expect(screen.getByRole("status")).toHaveTextContent(en["overlay.copied"]);
+  });
+
+  it("switches language", async () => {
+    await setup();
+    act(() => setAppLanguage("ru"));
+    expect(
+      screen.getByText(overlayTranslations.ru["overlay.title"]),
+    ).toBeVisible();
+    expect(button(overlayTranslations.ru["overlay.runQuery"])).toBeVisible();
+    act(() => setAppLanguage("en"));
+  });
+});

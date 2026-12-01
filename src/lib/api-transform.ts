@@ -57,7 +57,7 @@ export const escapeTransformPointer = (key: string) =>
 // Clone only JSON data, bounding alias expansion, nesting and resource use before
 // anything reaches the editor's parser. Own keys remain ordinary data, even
 // when a schema has properties named __proto__ or constructor.
-function cloneJson(input: unknown): JsonValue {
+export function cloneJson(input: unknown): JsonValue {
   const ancestors = new Set<object>();
   let nodes = 0;
   let bytes = 0;
@@ -239,7 +239,7 @@ function writeAt(
   } else throw new TransformError("missing");
   return root;
 }
-function equalJson(left: JsonValue, right: JsonValue): boolean {
+export function equalJson(left: JsonValue, right: JsonValue): boolean {
   if (left === right) return true;
   if (Array.isArray(left) && Array.isArray(right))
     return (

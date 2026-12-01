@@ -76,6 +76,7 @@ import {
   removeOAuthRequestToken,
 } from "@/lib/oauth-request-auth";
 import { ApiTransformPanel } from "@/components/api-transform-panel";
+import { OverlayStudioPanel } from "@/components/overlay-studio-panel";
 import { NodeMockServerPanel } from "@/components/node-mock-server-panel";
 import { SmokeTestExportPanel } from "@/components/smoke-test-export-panel";
 import { HarInspectorPanel } from "@/components/har-inspector-panel";
@@ -2171,6 +2172,11 @@ export function SwaggerWorkspace({
           id: "workspace-tool-transform",
           label: "transform.title",
         },
+        {
+          group: "design",
+          id: "workspace-tool-overlay",
+          label: "overlay.title",
+        },
         ...(upgradeSource
           ? [
               {
@@ -2554,6 +2560,11 @@ export function SwaggerWorkspace({
           group: "design",
           id: "workspace-tool-transform",
           label: "transform.title",
+        },
+        {
+          group: "design",
+          id: "workspace-tool-overlay",
+          label: "overlay.title",
         },
         {
           group: "design",
@@ -3634,6 +3645,17 @@ export function SwaggerWorkspace({
           tabIndex={-1}
         >
           <ApiTransformPanel
+            getSchemaText={toolHandlers.getSchemaText}
+            onApply={toolHandlers.applyDocument}
+          />
+        </div>
+
+        <div
+          className="workspace-tool scroll-mt-40 outline-none"
+          id="workspace-tool-overlay"
+          tabIndex={-1}
+        >
+          <OverlayStudioPanel
             getSchemaText={toolHandlers.getSchemaText}
             onApply={toolHandlers.applyDocument}
           />

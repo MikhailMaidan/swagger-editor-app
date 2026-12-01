@@ -1,0 +1,191 @@
+import { describe, expect, it } from "vitest";
+import {
+  JsonPathError,
+  formatNormalizedPath,
+  parseJsonPath,
+  queryJsonPath,
+  translateIRegexp,
+  type JsonPathValue,
+} from "./jsonpath";
+
+// RFC 9535 §1.5, Figure 1.
+const store: JsonPathValue = {
+  store: {
+    book: [
+      {
+        category: "reference",
+        author: "Nigel Rees",
+        title: "Sayings of the Century",
+        price: 8.95,
+      },
+      {
+        category: "fiction",
+        author: "Evelyn Waugh",
+        title: "Sword of Honour",
+        price: 12.99,
+      },
+      {
+        category: "fiction",
+        author: "Herman Melville",
+        title: "Moby Dick",
+        isbn: "0-553-21311-3",
+        price: 8.99,
+      },
+      {
+        category: "fiction",
+        author: "J. R. R. Tolkien",
+        title: "The Lord of the Rings",
+        isbn: "0-395-19395-8",
+        price: 22.99,
+      },
+    ],
+    bicycle: { color: "red", price: 399 },
+  },
+};
+const values = (query: string, document: JsonPathValue = store) =>
+  queryJsonPath(query, document).map((node) => node.value);
+const paths = (query: string, document: JsonPathValue = store) =>
+  queryJsonPath(query, document).map((node) =>
+    formatNormalizedPath(node.location),
+  );
+const titles = (query: string) =>
+  values(query).map((book) => (book as { title: string }).title);
+
+describe("RFC 9535 JSONPath", () => {
+  it("evaluates the RFC's bookstore examples in document order", () => {
+    expect(values("$.store.book[*].author")).toEqual([
+      "Nigel Rees",
+      "Evelyn Waugh",
+      "Herman Melville",
+      "J. R. R. Tolkien",
+    ]);
+    expect(values("$..author")).toHaveLength(4);
+    expect(values("$.store..price")).toEqual([8.95, 12.99, 8.99, 22.99, 399]);
+    expect(titles("$..book[2]")).toEqual(["Moby Dick"]);
+    expect(titles("$..book[-1]")).toEqual(["The Lord of the Rings"]);
+    expect(titles("$..book[0,1]")).toEqual(titles("$..book[:2]"));
+    expect(titles("$..book[?@.isbn]")).toEqual([
+      "Moby Dick",
+      "The Lord of the Rings",
+    ]);
+    expect(titles("$..book[?@.price<10]")).toEqual([
+      "Sayings of the Century",
+      "Moby Dick",
+    ]);
+    expect(paths("$.store.bicycle.color")).toEqual([
+      "$['store']['bicycle']['color']",
+    ]);
+  });
+
+  it("implements slices with negative steps and clamped bounds", () => {
+    const letters = ["a", "b", "c", "d", "e", "f", "g"];
+    expect(values("$[1:3]", letters)).toEqual(["b", "c"]);
+    expect(values("$[5:]", letters)).toEqual(["f", "g"]);
+    expect(values("$[1:5:2]", letters)).toEqual(["b", "d"]);
+    expect(values("$[5:1:-2]", letters)).toEqual(["f", "d"]);
+    expect(values("$[::-1]", letters)).toEqual([...letters].reverse());
+    expect(values("$[-100:100:0]", letters)).toEqual([]);
+  });
+
+  it("supports the standard functions with I-Regexp matching", () => {
+    const doc: JsonPathValue = [
+      { name: "alpha", tags: ["x", "y"] },
+      { name: "Beta", tags: [] },
+      { name: "gamma", tags: ["x"] },
+    ];
+    expect(values("$[?length(@.tags) >= 1].name", doc)).toEqual([
+      "alpha",
+      "gamma",
+    ]);
+    expect(values("$[?count(@.tags[*]) == 0].name", doc)).toEqual(["Beta"]);
+    expect(values("$[?match(@.name, '[a-z]+a')].name", doc)).toEqual([
+      "alpha",
+      "gamma",
+    ]);
+    expect(values("$[?search(@.name, 'et')].name", doc)).toEqual(["Beta"]);
+    expect(values("$[?value(@.tags[0]) == 'x'].name", doc)).toEqual([
+      "alpha",
+      "gamma",
+    ]);
+    // I-Regexp "." excludes only \n and \r, and matches whole code points.
+    expect(values("$[?match(@, 'a.b')]", ["a b", "a\nb", "a😀b"])).toEqual([
+      "a b",
+      "a😀b",
+    ]);
+    expect(translateIRegexp("\\p{Lu}[^a-c\\-]{2,}")).toBe(
+      "\\p{Lu}[^a-c\\-]{2,}",
+    );
+    expect(translateIRegexp("(?=a)")).toBeNull();
+    expect(translateIRegexp("\\d")).toBeNull();
+  });
+
+  it("compares strings by Unicode scalar value and treats missing as Nothing", () => {
+    // U+FF61 sorts after U+1F600 in UTF-16 units but before it by code point.
+    expect(values("$[?@ < '😀']", ["｡", "\u{1f601}"])).toEqual(["｡"]);
+    expect(values("$[?@.a == @.b]", [{}, { a: 1 }, { a: 1, b: 1 }])).toEqual([
+      {},
+      { a: 1, b: 1 },
+    ]);
+    expect(values("$[?@.a != 1]", [{}, { a: 1 }, { a: 2 }])).toEqual([
+      {},
+      { a: 2 },
+    ]);
+  });
+
+  it("writes Normalized Paths with the RFC's escapes", () => {
+    expect(formatNormalizedPath(["it's", "a\\b", "\u000b", "\n", 3])).toBe(
+      "$['it\\'s']['a\\\\b']['\\u000b']['\\n'][3]",
+    );
+    // Normalized paths are themselves queries that select the same node.
+    const doc = { "it's": { "a\\b": ["x"] } };
+    const [node] = queryJsonPath("$..*[0]", doc);
+    expect(values(formatNormalizedPath(node.location), doc)).toEqual(["x"]);
+  });
+
+  it.each([
+    "$",
+    "$.a.b",
+    "$['a', 'b']",
+    "$[?@.a == 'x' && (@.b || !@.c)]",
+    "$[?length(@) > 1]",
+    "$ .a",
+  ])("accepts %s", (query) => {
+    expect(() => parseJsonPath(query)).not.toThrow();
+  });
+
+  it.each([
+    [" $", "syntax"],
+    ["$ ", "syntax"],
+    ["$. a", "syntax"],
+    ["$[01]", "syntax"],
+    ["$[-0]", "syntax"],
+    ["$[9007199254740992]", "syntax"],
+    ["$['\\'']".replace("\\'", "\\x"), "syntax"],
+    ["$[?@.a == $..b]", "type"],
+    ["$[?length(@)]", "type"],
+    ["$[?count(1) == 1]", "type"],
+    ["$[?match(@.a)]", "type"],
+    ["$[?1]", "type"],
+    ["$[?unknown(@)]", "syntax"],
+  ])("rejects %s as a %s error", (query, code) => {
+    expect(() => parseJsonPath(query)).toThrow(
+      expect.objectContaining({ code }) as JsonPathError,
+    );
+  });
+
+  it("bounds query length, nesting and evaluation work", () => {
+    expect(() => parseJsonPath(`$${".a".repeat(3000)}`)).toThrow(
+      expect.objectContaining({ code: "limit" }) as JsonPathError,
+    );
+    expect(() =>
+      parseJsonPath(`$[?${"(".repeat(80)}@${")".repeat(80)}]`),
+    ).toThrow(expect.objectContaining({ code: "limit" }) as JsonPathError);
+    // Each ..* re-walks every descendant, so this is cubic in the depth.
+    let chain: JsonPathValue = 0;
+    for (let i = 0; i < 300; i++) chain = [chain];
+    expect(queryJsonPath("$..*", chain)).toHaveLength(300);
+    expect(() => queryJsonPath("$..*..*..*", chain)).toThrow(
+      expect.objectContaining({ code: "limit" }) as JsonPathError,
+    );
+  });
+});

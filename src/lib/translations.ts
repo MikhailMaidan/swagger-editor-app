@@ -14,6 +14,7 @@ import { idempotencyTranslations } from "./idempotency-translations";
 import { journeyTranslations } from "./journey-translations";
 import { negotiationTranslations } from "./negotiation-translations";
 import { transferTranslations } from "./transfer-translations";
+import { overlayTranslations } from "./overlay-translations";
 import { syncTranslations } from "./sync-translations";
 import { sloTranslations } from "./slo-translations";
 import { queueTranslations } from "./queue-translations";
@@ -49,6 +50,7 @@ export const translations = {
     ...journeyTranslations.en,
     ...negotiationTranslations.en,
     ...transferTranslations.en,
+    ...overlayTranslations.en,
     ...syncTranslations.en,
     ...sloTranslations.en,
     ...queueTranslations.en,
@@ -5346,6 +5348,7 @@ export const translations = {
     ...journeyTranslations.ru,
     ...negotiationTranslations.ru,
     ...transferTranslations.ru,
+    ...overlayTranslations.ru,
     ...syncTranslations.ru,
     ...sloTranslations.ru,
     ...queueTranslations.ru,
