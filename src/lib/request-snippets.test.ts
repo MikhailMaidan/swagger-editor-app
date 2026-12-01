@@ -318,6 +318,20 @@ describe("request snippets", () => {
     expect(code).toContain(`.header("Content-Type", "application/json")`);
   });
 
+  it("sets CURLOPT_NOBODY for PHP HEAD requests so libcurl doesn't wait for a body", () => {
+    const head = createRequestCode("php", {
+      ...getRequest,
+      method: "head",
+    });
+
+    expect(head).toContain(
+      "    CURLOPT_CUSTOMREQUEST => 'HEAD',\n    CURLOPT_NOBODY => true,\n",
+    );
+    expect(createRequestCode("php", getRequest)).not.toContain(
+      "CURLOPT_NOBODY",
+    );
+  });
+
   it("sends non-ASCII PowerShell bodies as UTF-8 bytes unless a charset is declared", () => {
     // Windows PowerShell 5.1 sent "привет" as "??????" for a charset-less type.
     const input = {

@@ -673,6 +673,9 @@ function createPhpSnippet(request: SnippetRequest) {
     "curl_setopt_array($curl, [",
     `    CURLOPT_URL => ${quotePhp(request.url)},`,
     `    CURLOPT_CUSTOMREQUEST => ${quotePhp(request.method)},`,
+    // CUSTOMREQUEST only renames the method; for HEAD, libcurl would still
+    // wait for the body Content-Length announces and hang. NOBODY doesn't.
+    ...(request.method === "HEAD" ? ["    CURLOPT_NOBODY => true,"] : []),
     "    CURLOPT_RETURNTRANSFER => true,",
   ];
 
