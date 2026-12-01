@@ -878,9 +878,17 @@ function createPowerShellSnippet(request: SnippetRequest) {
 
   if (request.body !== null) {
     lines.push(`$body = ${quotePowerShell(request.body)}`);
+    // Windows PowerShell 5.1 encodes a string -Body as ISO-8859-1 unless the
+    // content type names a charset, turning e.g. Cyrillic into "?". UTF-8
+    // bytes are sent unchanged by every PowerShell version.
+    const sendUtf8Bytes =
+      /[^\x00-\x7f]/.test(request.body) &&
+      !/;\s*charset\s*=/i.test(request.contentType);
     args.push(
       `-ContentType ${quotePowerShell(request.contentType)}`,
-      "-Body $body",
+      sendUtf8Bytes
+        ? "-Body ([System.Text.Encoding]::UTF8.GetBytes($body))"
+        : "-Body $body",
     );
   }
 

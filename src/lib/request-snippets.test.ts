@@ -318,6 +318,31 @@ describe("request snippets", () => {
     expect(code).toContain(`.header("Content-Type", "application/json")`);
   });
 
+  it("sends non-ASCII PowerShell bodies as UTF-8 bytes unless a charset is declared", () => {
+    // Windows PowerShell 5.1 sent "привет" as "??????" for a charset-less type.
+    const input = {
+      ...jsonRequest,
+      parameters: [],
+      requestBody: '{"name":"привет"}',
+    };
+    const bytes = "-Body ([System.Text.Encoding]::UTF8.GetBytes($body))";
+
+    expect(createRequestCode("powershell", input)).toContain(
+      `-ContentType 'application/json' ${bytes}`,
+    );
+    // A declared charset is honored by PowerShell, so the string stays.
+    const declared = createRequestCode("powershell", {
+      ...input,
+      contentType: "application/json; Charset=UTF-8",
+    });
+    expect(declared).toContain("-Body $body ");
+    expect(declared).not.toContain("GetBytes");
+    // ASCII bodies are unaffected.
+    expect(
+      createRequestCode("powershell", { ...input, requestBody: '{"a":1}' }),
+    ).not.toContain("GetBytes");
+  });
+
   it("sends non-ASCII Python raw bodies as UTF-8 bytes so they aren't truncated", () => {
     // Requests sized a str body's Content-Length in characters while sending
     // UTF-8 bytes, so the server read only part of "привет".
