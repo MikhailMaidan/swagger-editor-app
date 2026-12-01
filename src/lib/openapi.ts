@@ -895,7 +895,9 @@ export function createCurlPreview(
     ? method
     : `"${escapeCurlDoubleQuoted(method)}"`;
   const parts = [
-    `curl -X ${methodArgument}`,
+    // `-X HEAD` only renames the method: curl still waits for the body that
+    // Content-Length announces, so the command hangs. `-I` is a real HEAD.
+    method.toUpperCase() === "HEAD" ? "curl -I" : `curl -X ${methodArgument}`,
     `"${escapeCurlDoubleQuoted(url)}"`,
   ];
 

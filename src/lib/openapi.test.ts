@@ -832,6 +832,18 @@ describe("openapi helpers", () => {
     );
   });
 
+  it("uses curl -I for HEAD, since -X HEAD waits for a body that never arrives", () => {
+    expect(
+      createCurlPreview("HEAD", "/users", false, "https://api.example.com", [
+        { location: "header", name: "X-Trace-Id", value: "t-1" },
+      ]),
+    ).toBe(
+      'curl -I \\\n  "https://api.example.com/users" \\\n  -H "X-Trace-Id: t-1"',
+    );
+    expect(createCurlPreview("head", "/users", false)).toMatch(/^curl -I /);
+    expect(createCurlPreview("HEAD", "/users", false)).not.toContain("-X");
+  });
+
   it("preserves leading, trailing, and line-ending whitespace in request preview bodies", () => {
     const body = " \tfirst line\r\nsecond line\n ";
     const args: Parameters<typeof createCurlPreview> = [
