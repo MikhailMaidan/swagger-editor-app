@@ -50,6 +50,7 @@ describe("standalone representation selector", () => {
             "*;q=0.1",
             "*;q=0",
             "gzip;q=2",
+            "x-gzip;q=0.4,*;q=0",
           ],
         }),
       );

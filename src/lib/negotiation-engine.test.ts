@@ -154,6 +154,26 @@ describe("HTTP representation selection", () => {
     expect(qualities("*;q=1,gzip;q=0,identity;q=0.2")).toEqual([200, 0, 1000]);
     expect(qualities("identity;q=0,*;q=0")).toEqual([0, 0, 0]);
   });
+  it('treats "x-gzip" as "gzip" (RFC 9110 §8.4.1.3) and keeps the requested spelling', () => {
+    const p = newNegotiationPolicy();
+    p.variants = ["identity", "gzip", "br"].map((encoding, i) => ({
+      ...newNegotiationVariant(`v${i}`),
+      encoding: encoding as "identity" | "gzip" | "br",
+    }));
+    const decide = (encoding: string) =>
+      negotiateRepresentation(p, request({ encoding }));
+    expect(
+      decide("X-GZIP;q=0.4").candidates.map((c) => c.encoding.q),
+    ).toEqual([1000, 400, 0]);
+    expect(decide("x-gzip").candidates[1].encoding.range).toBe("x-gzip");
+    // An exact alias outranks the wildcard, as a "gzip" range would.
+    expect(
+      decide("*;q=0,x-gzip;q=0.3").candidates.map((c) => c.encoding.q),
+    ).toEqual([0, 300, 0]);
+    expect(
+      decide("identity;q=0,x-gzip").candidates.map((c) => c.excluded),
+    ).toEqual(["encoding", null, "encoding"]);
+  });
   it("ranks quality products using exact integers and supports media-first ordering", () => {
     const p = newNegotiationPolicy();
     p.variants = [

@@ -220,7 +220,10 @@ function encodingQuality(
   accepted: Range[] | null,
 ): NegotiationQuality {
   if (accepted === null) return quality(1000);
-  const exact = accepted.filter((r) => r.value === coding);
+  // RFC 9110 §8.4.1.3: recipients SHOULD treat "x-gzip" as "gzip".
+  const exact = accepted.filter(
+    (r) => r.value === coding || (coding === "gzip" && r.value === "x-gzip"),
+  );
   if (exact.length) return best(exact.map((r) => ({ r, specificity: 1 })));
   const wildcard = best(
     accepted.filter((r) => r.value === "*").map((r) => ({ r, specificity: 0 })),
