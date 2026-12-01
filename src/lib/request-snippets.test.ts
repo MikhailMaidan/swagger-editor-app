@@ -318,6 +318,37 @@ describe("request snippets", () => {
     expect(code).toContain(`.header("Content-Type", "application/json")`);
   });
 
+  it("sends non-ASCII Python raw bodies as UTF-8 bytes so they aren't truncated", () => {
+    // Requests sized a str body's Content-Length in characters while sending
+    // UTF-8 bytes, so the server read only part of "привет".
+    const code = createRequestCode("python", {
+      ...jsonRequest,
+      contentType: "text/plain",
+      parameters: [],
+      requestBody: "привет",
+    });
+
+    expect(code).toContain(`payload = "привет"`);
+    expect(code).toContain(`data=payload.encode("utf-8")`);
+
+    // ASCII bodies and JSON bodies keep their existing, simpler form.
+    const ascii = createRequestCode("python", {
+      ...jsonRequest,
+      contentType: "text/plain",
+      parameters: [],
+      requestBody: "hello",
+    });
+    expect(ascii).toContain(
+      `requests.request("POST", url, headers=headers, data=payload)`,
+    );
+    const json = createRequestCode("python", {
+      ...jsonRequest,
+      requestBody: '{\n  "name": "Ада"\n}',
+    });
+    expect(json).toContain("json=payload");
+    expect(json).not.toContain(".encode(");
+  });
+
   it("writes form feeds as \\u000C in Kotlin, which has no \\f escape", () => {
     const code = createRequestCode("kotlin", {
       ...jsonRequest,

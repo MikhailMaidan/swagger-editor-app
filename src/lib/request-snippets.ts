@@ -430,7 +430,17 @@ function createPythonSnippet(request: SnippetRequest) {
     lines.push(
       `payload = ${useJson ? toPythonLiteral(json.value) : quoteJsonStyle(request.body)}`,
     );
-    args.push(useJson ? "json=payload" : "data=payload");
+    // A non-ASCII str body is sent as UTF-8 by urllib3 2, but Requests 2.31
+    // sizes Content-Length by characters, so the server receives a truncated
+    // body (urllib3 1.x raises on non-Latin-1 text instead). UTF-8 bytes are
+    // measured and sent correctly everywhere.
+    args.push(
+      useJson
+        ? "json=payload"
+        : /[^\x00-\x7f]/.test(request.body)
+          ? 'data=payload.encode("utf-8")'
+          : "data=payload",
+    );
   }
 
   lines.push(
