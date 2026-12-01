@@ -318,6 +318,27 @@ describe("request snippets", () => {
     expect(code).toContain(`.header("Content-Type", "application/json")`);
   });
 
+  it("sets the Go request's Host field because net/http ignores a Host header entry", () => {
+    const code = createRequestCode("go", {
+      ...jsonRequest,
+      parameters: [
+        { location: "header", name: "host", value: "tenant.example.com" },
+        { location: "header", name: "X-Trace-Id", value: "abc" },
+      ],
+    });
+
+    expect(code).toContain(`\treq.Host = "tenant.example.com"\n`);
+    expect(code).not.toContain(`req.Header.Set("host"`);
+    expect(code).toContain(`\treq.Header.Set("X-Trace-Id", "abc")\n`);
+    // The override must come after req is created and before it is sent.
+    expect(code.indexOf("req.Host =")).toBeGreaterThan(
+      code.indexOf("req, err := http.NewRequest("),
+    );
+    expect(code.indexOf("req.Host =")).toBeLessThan(
+      code.indexOf("http.DefaultClient.Do(req)"),
+    );
+  });
+
   it("adds C# content headers to the request content, where .NET accepts them", () => {
     // request.Headers.TryAddWithoutValidation returns false for content
     // headers, so they used to be silently dropped from the sent request.

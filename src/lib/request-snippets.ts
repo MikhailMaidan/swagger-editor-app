@@ -505,9 +505,12 @@ function createGoSnippet(request: SnippetRequest) {
     "\tif err != nil {",
     "\t\tpanic(err)",
     "\t}",
-    ...request.headers.map(
-      ([name, value]) =>
-        `\treq.Header.Set(${quoteJsonStyle(name)}, ${quoteJsonStyle(value)})`,
+    ...request.headers.map(([name, value]) =>
+      // net/http never writes a Host entry from req.Header on client requests
+      // (Request.Write derives it from req.Host, falling back to the URL).
+      name.toLowerCase() === "host"
+        ? `\treq.Host = ${quoteJsonStyle(value)}`
+        : `\treq.Header.Set(${quoteJsonStyle(name)}, ${quoteJsonStyle(value)})`,
     ),
     "",
     "\tres, err := http.DefaultClient.Do(req)",
