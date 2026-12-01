@@ -326,7 +326,13 @@ function quoteBraceUnicode(value: string) {
 }
 
 function quoteKotlin(value: string) {
-  return quoteJsonStyle(value).replaceAll("$", "\\$");
+  // JSON's escapes match Kotlin's except "\f", which Kotlin rejects as an
+  // illegal escape (compile error), so form feeds become "\u000C". "$" would
+  // start a string template. Escaped backslashes are matched first so the "f"
+  // in a literal "\\f" isn't mistaken for an escape.
+  return quoteJsonStyle(value).replace(/\\\\|\\f|\$/g, (match) =>
+    match === "\\f" ? "\\u000C" : match === "$" ? "\\$" : match,
+  );
 }
 
 function quoteRuby(value: string) {

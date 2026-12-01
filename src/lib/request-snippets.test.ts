@@ -318,6 +318,21 @@ describe("request snippets", () => {
     expect(code).toContain(`.header("Content-Type", "application/json")`);
   });
 
+  it("writes form feeds as \\u000C in Kotlin, which has no \\f escape", () => {
+    const code = createRequestCode("kotlin", {
+      ...jsonRequest,
+      contentType: "text/plain",
+      parameters: [],
+      // A form feed, a literal backslash followed by "f", and a template "$".
+      requestBody: "page1\fpage2 C:\\files $total",
+    });
+
+    expect(code).toContain(
+      `val body = "page1\\u000Cpage2 C:\\\\files \\$total".toRequestBody(`,
+    );
+    expect(code).not.toMatch(/(^|[^\\])(\\\\)*\\f/);
+  });
+
   it("sets the Go request's Host field because net/http ignores a Host header entry", () => {
     const code = createRequestCode("go", {
       ...jsonRequest,
