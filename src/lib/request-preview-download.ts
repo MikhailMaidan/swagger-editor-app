@@ -59,8 +59,12 @@ export function downloadRequestPreviewFile(
     method,
     path,
   );
+  // Windows PowerShell 5.1 reads a .ps1 without a byte order mark in the ANSI
+  // code page, so non-ASCII literals are garbled; under cp1251 a byte of UTF-8
+  // Cyrillic even decodes to a quote PowerShell honours, breaking the script.
+  const fileContent = format === "powershell" ? `\uFEFF${content}` : content;
   const objectUrl = URL.createObjectURL(
-    new Blob([content], { type: contentType }),
+    new Blob([fileContent], { type: contentType }),
   );
   try {
     const link = document.createElement("a");

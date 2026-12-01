@@ -125,6 +125,35 @@ describe("request preview download cleanup", () => {
     );
   });
 
+  it("starts downloaded PowerShell scripts with a UTF-8 byte order mark", async () => {
+    // Without it Windows PowerShell 5.1 decodes the file in the ANSI code page.
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const readBytes = (blob: Blob) =>
+      new Promise<number[]>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () =>
+          resolve([...new Uint8Array(reader.result as ArrayBuffer)]);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsArrayBuffer(blob);
+      });
+    const script = "$body = 'привет'";
+    const utf8 = [...new TextEncoder().encode(script)];
+
+    downloadRequestPreviewFile(script, "powershell", "POST", "/notes");
+    expect(await readBytes(createObjectURL.mock.calls[0][0] as Blob)).toEqual([
+      0xef,
+      0xbb,
+      0xbf,
+      ...utf8,
+    ]);
+
+    // Other formats keep their exact bytes.
+    downloadRequestPreviewFile(script, "python", "POST", "/notes");
+    expect(await readBytes(createObjectURL.mock.calls[1][0] as Blob)).toEqual(
+      utf8,
+    );
+  });
+
   it("releases the temporary URL when creating the download link fails", () => {
     const error = new Error("link creation blocked");
     vi.spyOn(document, "createElement").mockImplementationOnce(() => {
