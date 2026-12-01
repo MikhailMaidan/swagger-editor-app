@@ -42,6 +42,7 @@ import { PayloadMappingPanel } from "@/components/payload-mapping-panel";
 import { ApiDesignerPanel } from "@/components/api-designer-panel";
 import { WebSocketStudioPanel } from "@/components/websocket-studio-panel";
 import { JwtStudioPanel } from "@/components/jwt-studio-panel";
+import { HttpSignaturePanel } from "@/components/http-signature-panel";
 import { ApiResiliencePanel } from "@/components/api-resilience-panel";
 import { StreamingHttpPanel } from "@/components/streaming-http-panel";
 import { ApiCollectionPanel } from "@/components/api-collection-panel";
@@ -2087,6 +2088,11 @@ export function SwaggerWorkspace({
           label: "jwtStudio.title",
         },
         {
+          group: "quality",
+          id: "workspace-tool-signatures",
+          label: "sig.title",
+        },
+        {
           group: "testing",
           id: "workspace-tool-websocket",
           label: "wsStudio.title",
@@ -2469,6 +2475,11 @@ export function SwaggerWorkspace({
           group: "quality",
           id: "workspace-tool-jwt",
           label: "jwtStudio.title",
+        },
+        {
+          group: "quality",
+          id: "workspace-tool-signatures",
+          label: "sig.title",
         },
         {
           group: "testing",
@@ -3572,6 +3583,14 @@ export function SwaggerWorkspace({
           tabIndex={-1}
         >
           <JwtStudioPanel />
+        </div>
+
+        <div
+          className="workspace-tool scroll-mt-40 outline-none"
+          id="workspace-tool-signatures"
+          tabIndex={-1}
+        >
+          <HttpSignaturePanel />
         </div>
 
         <div

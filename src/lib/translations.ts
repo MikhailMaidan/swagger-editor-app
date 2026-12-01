@@ -15,6 +15,7 @@ import { journeyTranslations } from "./journey-translations";
 import { negotiationTranslations } from "./negotiation-translations";
 import { transferTranslations } from "./transfer-translations";
 import { overlayTranslations } from "./overlay-translations";
+import { signatureTranslations } from "./signature-translations";
 import { syncTranslations } from "./sync-translations";
 import { sloTranslations } from "./slo-translations";
 import { queueTranslations } from "./queue-translations";
@@ -51,6 +52,7 @@ export const translations = {
     ...negotiationTranslations.en,
     ...transferTranslations.en,
     ...overlayTranslations.en,
+    ...signatureTranslations.en,
     ...syncTranslations.en,
     ...sloTranslations.en,
     ...queueTranslations.en,
@@ -5349,6 +5351,7 @@ export const translations = {
     ...negotiationTranslations.ru,
     ...transferTranslations.ru,
     ...overlayTranslations.ru,
+    ...signatureTranslations.ru,
     ...syncTranslations.ru,
     ...sloTranslations.ru,
     ...queueTranslations.ru,
