@@ -121,9 +121,20 @@ function setOwn(target: JsonObject, key: string, value: JsonValue) {
 
 function readStructuredText(text: string): unknown {
   if (getByteSize(text) > MAX_TRANSFORM_BYTES) throw new OverlayError("limit");
-  const trimmed = text.replace(/^﻿/, "").trimStart();
+  const trimmed = text.replace(/^\uFEFF/, "").trimStart();
   try {
-    if (/^[{[]/.test(trimmed)) return cloneJson(JSON.parse(trimmed));
+    if (/^[{[]/.test(trimmed)) {
+      // Text starting with { or [ is usually JSON, but flow-style YAML such
+      // as {overlay: 1.1.0, ...} is valid too; YAML is a superset of JSON.
+      let json: unknown;
+      let isJson = true;
+      try {
+        json = JSON.parse(trimmed);
+      } catch {
+        isJson = false;
+      }
+      if (isJson) return cloneJson(json);
+    }
     const parsed = YAML.parseDocument(text, { uniqueKeys: true });
     if (parsed.errors.length || parsed.warnings.length)
       throw new OverlayError("parse");

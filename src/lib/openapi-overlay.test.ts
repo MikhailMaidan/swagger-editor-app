@@ -185,6 +185,22 @@ describe("OpenAPI Overlay application", () => {
     );
   });
 
+  it("reads flow-style YAML overlays that look like JSON", () => {
+    const flow =
+      "{overlay: 1.1.0, info: {title: Flow, version: '1'}, actions: [{target: $.info, update: {x-flow: true}}]}";
+    expect(parseOverlay(flow).title).toBe("Flow");
+    expect(
+      at(applyOverlay(source(), parseOverlay(flow)).document, "info", "x-flow"),
+    ).toBe(true);
+    // JSON (with or without a byte order mark) is read exactly as before.
+    expect(
+      parseOverlay(`\uFEFF${overlay([{ target: "$" }])}`).actions,
+    ).toHaveLength(1);
+    fails(() => parseOverlay("{overlay: [unclosed"), "parse");
+    // Invalid as both JSON and YAML: the flow mapping is never closed.
+    fails(() => parseOverlay('{"overlay": "1.1.0", "info": {}'), "parse");
+  });
+
   it("rejects invalid documents and incompatible operations with the action index", () => {
     fails(() => parseOverlay("overlay: [unclosed"), "parse");
     fails(() => parseOverlay(overlay([{ target: "$" }], "2.0.0")), "version");
