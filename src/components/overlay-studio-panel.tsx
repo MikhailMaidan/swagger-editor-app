@@ -324,7 +324,16 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
                       className="break-all text-xs"
                     >
                       <code>{item.path}</code>{" "}
-                      <span className="text-slate-600">{item.summary}</span>
+                      <span className="text-slate-600">{item.summary}</span>{" "}
+                      {/* Normalized paths are queries: paste one as a target. */}
+                      <button
+                        type="button"
+                        className="rounded border border-[color:var(--color-brand-border)] px-1.5 text-[11px] font-bold hover:border-[color:var(--color-brand-purple)]"
+                        aria-label={t("overlay.copyPath", { path: item.path })}
+                        onClick={() => void exportText(item.path, true, "", "")}
+                      >
+                        {t("overlay.copy")}
+                      </button>
                     </li>
                   ))}
                 </ul>

@@ -85,6 +85,29 @@ describe("OverlayStudioPanel", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("not well-typed");
   });
 
+  it("copies a matched normalized path that works as an action target", async () => {
+    const { getEditor, apply } = await setup();
+    fireEvent.click(button(en["overlay.runQuery"]));
+    const path = "$['paths']['/legacy']['get']";
+    await act(async () => {
+      fireEvent.click(button(en["overlay.copyPath"].replace("{path}", path)));
+    });
+    expect(writeTextToClipboard).toHaveBeenCalledWith(path);
+    expect(screen.getByText(en["overlay.copied"])).toBeVisible();
+    change(
+      en["overlay.document"],
+      YAML.stringify({
+        overlay: "1.1.0",
+        info: { title: "T", version: "1" },
+        actions: [{ target: path, remove: true }],
+      }),
+    );
+    fireEvent.click(button(en["overlay.preview"]));
+    fireEvent.click(button(en["overlay.apply"]));
+    expect(apply).toHaveBeenCalledTimes(1);
+    expect(YAML.parse(getEditor()).paths["/legacy"]).toEqual({});
+  });
+
   it("previews, applies and undoes an overlay without requests or storage writes", async () => {
     const { apply, getEditor } = await setup();
     const network = vi.spyOn(globalThis, "fetch");

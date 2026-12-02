@@ -10,6 +10,8 @@ const en = {
   "overlay.query": "JSONPath query against the editor document",
   "overlay.runQuery": "Run query",
   "overlay.queryCount": "{count} nodes matched; showing {shown}.",
+  "overlay.copy": "Copy",
+  "overlay.copyPath": "Copy the path {path}, usable as an action target",
   "overlay.queryError.syntax":
     "The query is not valid JSONPath (character {position}).",
   "overlay.queryError.type":
@@ -128,6 +130,9 @@ const ru: Record<keyof typeof en, string> = {
   "overlay.query": "Запрос JSONPath к документу редактора",
   "overlay.runQuery": "Выполнить запрос",
   "overlay.queryCount": "Найдено узлов: {count}; показано: {shown}.",
+  "overlay.copy": "Копировать",
+  "overlay.copyPath":
+    "Копировать путь {path} для использования в target действия",
   "overlay.queryError.syntax":
     "Запрос не является корректным JSONPath (символ {position}).",
   "overlay.queryError.type":
