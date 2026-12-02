@@ -171,6 +171,23 @@ describe("HttpSignaturePanel", () => {
     ]);
   });
 
+  it("ignores the hidden related request once the target is a request again", async () => {
+    await setup();
+    fireEvent.click(button(en["sig.example"]));
+    const example = field(en["sig.message"]).value;
+    change(en["sig.message"], "HTTP/1.1 200 OK\n\nok");
+    // A half-typed request: its second line is not a valid header yet.
+    change(en["sig.request"], "GET /x HTTP/1.1\nHost");
+    change(en["sig.message"], example);
+    expect(screen.queryByLabelText(en["sig.request"])).not.toBeInTheDocument();
+    fireEvent.click(button(en["sig.verify"]));
+    expect(await results()).toEqual([
+      expect.stringContaining("sig-b26: valid signature."),
+    ]);
+    fireEvent.click(button(en["sig.sign"]));
+    expect(await screen.findByLabelText(en["sig.headers"])).toBeVisible();
+  });
+
   it("asks for the related request when the target is a response", async () => {
     await setup();
     fireEvent.click(button(en["sig.example"]));

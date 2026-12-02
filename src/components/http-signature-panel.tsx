@@ -147,9 +147,15 @@ export const HttpSignaturePanel = memo(function HttpSignaturePanel() {
   }
 
   function context(): SignatureContext {
+    const target = parseHttpMessage(message);
     return {
-      message: parseHttpMessage(message),
-      request: request.trim() ? parseHttpMessage(request) : null,
+      message: target,
+      // The related request is only shown, and only meaningful (req), for
+      // responses; stale text in the hidden field must not break requests.
+      request:
+        target.kind === "response" && request.trim()
+          ? parseHttpMessage(request)
+          : null,
       scheme,
       fieldTypes: parseFieldTypes(fieldTypes),
     };
