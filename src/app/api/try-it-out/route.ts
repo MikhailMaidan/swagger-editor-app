@@ -227,6 +227,37 @@ function createFallbackResult({
   };
 }
 
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
+const MAX_REDIRECTS = 5;
+// Headers Fetch drops when a redirect turns the request into a GET, and the
+// credentials Node's fetch drops when a redirect changes origin.
+const REQUEST_BODY_HEADERS = [
+  "content-encoding",
+  "content-language",
+  "content-location",
+  "content-type",
+];
+const CROSS_ORIGIN_CREDENTIAL_HEADERS = [
+  "authorization",
+  "cookie",
+  "proxy-authorization",
+];
+const PRIVATE_TARGET_ERROR =
+  "The request target resolves to a private or local network address.";
+
+/** A public hostname can still resolve to a private address, so every hop
+ * is checked against its DNS answers before the server connects to it. */
+async function assertPublicTarget(url: string) {
+  if (!isPublicHttpServerUrl(url)) throw new Error(PRIVATE_TARGET_ERROR);
+  const hostname = new URL(url).hostname.replace(/^\[|\]$/g, "");
+  const addresses = await lookup(hostname, { all: true, verbatim: true });
+  if (
+    addresses.length === 0 ||
+    addresses.some(({ address }) => isPrivateOrLocalHostname(address))
+  )
+    throw new Error(PRIVATE_TARGET_ERROR);
+}
+
 async function executeServerRequest({
   contentType,
   method,
@@ -250,18 +281,53 @@ async function executeServerRequest({
   const hasRequestBody = hasSendableRequestBody(method, requestBody);
   const targetUrl = buildTargetUrl(serverUrl, path, requestParameters);
   const startedAt = Date.now();
-  const response = await fetch(targetUrl, {
-    body: hasRequestBody ? requestBody : undefined,
-    cache: "no-store",
-    headers: buildRequestHeaders(
-      requestParameters,
-      hasRequestBody,
-      contentType,
-    ),
-    method: normalizedMethod,
-    signal: strictSignal ?? AbortSignal.timeout(timeoutMs),
-    ...(strictSignal ? { redirect: "manual" as const } : {}),
-  });
+  const signal = strictSignal ?? AbortSignal.timeout(timeoutMs);
+  const headers = buildRequestHeaders(
+    requestParameters,
+    hasRequestBody,
+    contentType,
+  );
+  let url = targetUrl;
+  let currentMethod = normalizedMethod;
+  let currentBody = hasRequestBody ? requestBody : undefined;
+  let response!: Response;
+  // Redirects are followed by hand so each hop is re-checked: an automatic
+  // follow could be sent from a public host to e.g. a metadata address.
+  // Live scenario requests keep their existing behaviour of not following.
+  for (let redirects = 0; ; redirects++) {
+    if (!strictSignal) await assertPublicTarget(url);
+    response = await fetch(url, {
+      body: currentBody,
+      cache: "no-store",
+      headers,
+      method: currentMethod,
+      signal,
+      redirect: "manual",
+    });
+    const location = response.headers.get("location");
+    if (strictSignal || !REDIRECT_STATUSES.has(response.status) || !location)
+      break;
+    if (redirects === MAX_REDIRECTS) throw new Error("Too many redirects.");
+    void response.body?.cancel().catch(() => {});
+    const next = new URL(location, url);
+    if (next.protocol !== "http:" && next.protocol !== "https:")
+      throw new Error("The redirect target is not an HTTP URL.");
+    // Fetch's redirect rules: 301/302 after POST and 303 become GET.
+    if (
+      ((response.status === 301 || response.status === 302) &&
+        currentMethod === "POST") ||
+      (response.status === 303 &&
+        currentMethod !== "GET" &&
+        currentMethod !== "HEAD")
+    ) {
+      currentMethod = "GET";
+      currentBody = undefined;
+      for (const name of REQUEST_BODY_HEADERS) headers.delete(name);
+    }
+    if (next.origin !== new URL(url).origin)
+      for (const name of CROSS_ORIGIN_CREDENTIAL_HEADERS) headers.delete(name);
+    url = next.href;
+  }
   const body = strictSignal
     ? await readScenarioResponse(response)
     : await response.text();

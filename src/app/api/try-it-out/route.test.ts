@@ -1,5 +1,19 @@
-import { describe, expect, it, vi } from "vitest";
+import { lookup } from "node:dns/promises";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "./route";
+
+vi.mock("node:dns/promises", () => {
+  const lookup = vi.fn();
+  return { lookup, default: { lookup } };
+});
+
+beforeEach(() => {
+  // Public hostnames resolve to a public address unless a test says otherwise.
+  vi.mocked(lookup).mockReset();
+  vi.mocked(lookup).mockResolvedValue([
+    { address: "93.184.216.34", family: 4 },
+  ] as never);
+});
 
 describe("try-it-out route", () => {
   it("returns a mock response with request analytics", async () => {
@@ -432,5 +446,136 @@ describe("try-it-out route", () => {
     } finally {
       fetchMock.mockRestore();
     }
+  });
+  describe("server-side request forgery protection", () => {
+    const send = (body: Record<string, unknown>) =>
+      POST(
+        new Request("http://localhost/api/try-it-out", {
+          body: JSON.stringify({
+            method: "GET",
+            path: "/start",
+            responseBody: "fallback",
+            serverUrl: "https://public.example.com",
+            status: "200",
+            ...body,
+          }),
+          method: "POST",
+        }),
+      ).then((response) => response.json());
+    const redirect = (location: string, status = 302) =>
+      new Response(null, { headers: { location }, status });
+
+    it("refuses a public hostname whose DNS answer is a private address", async () => {
+      vi.mocked(lookup).mockResolvedValue([
+        { address: "127.0.0.1", family: 4 },
+      ] as never);
+      const fetchMock = vi.spyOn(globalThis, "fetch");
+
+      try {
+        const data = await send({ serverUrl: "https://127.0.0.1.nip.io" });
+
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(data).toMatchObject({
+          errorDetails:
+            "The request target resolves to a private or local network address.",
+          status: "0",
+        });
+      } finally {
+        fetchMock.mockRestore();
+      }
+    });
+
+    it("does not follow a redirect to a private address such as cloud metadata", async () => {
+      const fetchMock = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(
+          redirect("http://169.254.169.254/latest/meta-data/"),
+        );
+
+      try {
+        const data = await send({});
+
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(fetchMock.mock.calls[0][1]).toMatchObject({
+          redirect: "manual",
+        });
+        expect(data).toMatchObject({
+          errorDetails:
+            "The request target resolves to a private or local network address.",
+          status: "0",
+        });
+      } finally {
+        fetchMock.mockRestore();
+      }
+    });
+
+    it("still follows redirects between public hosts with Fetch's method rules", async () => {
+      const fetchMock = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(redirect("/moved", 307))
+        .mockResolvedValueOnce(redirect("https://other.example.org/done", 303))
+        .mockResolvedValueOnce(new Response('{"ok":true}', { status: 200 }));
+
+      try {
+        const data = await send({
+          method: "POST",
+          requestBody: '{"a":1}',
+          requestParameters: [
+            { location: "header", name: "Authorization", value: "Bearer t" },
+          ],
+        });
+        const calls = fetchMock.mock.calls.map(([url, init]) => ({
+          url,
+          method: (init as RequestInit).method,
+          body: (init as RequestInit).body,
+        }));
+
+        expect(calls).toEqual([
+          {
+            url: "https://public.example.com/start",
+            method: "POST",
+            body: '{"a":1}',
+          },
+          // 307 keeps the method and body.
+          {
+            url: "https://public.example.com/moved",
+            method: "POST",
+            body: '{"a":1}',
+          },
+          // 303 becomes a GET without a body.
+          {
+            url: "https://other.example.org/done",
+            method: "GET",
+            body: undefined,
+          },
+        ]);
+        const finalHeaders = (fetchMock.mock.calls[2][1] as RequestInit)
+          .headers as Headers;
+        expect(finalHeaders.get("authorization")).toBeNull();
+        expect(finalHeaders.get("content-type")).toBeNull();
+        expect(vi.mocked(lookup)).toHaveBeenCalledTimes(3);
+        expect(data).toMatchObject({ body: '{"ok":true}', status: "200" });
+      } finally {
+        fetchMock.mockRestore();
+      }
+    });
+
+    it("stops after five redirects", async () => {
+      const fetchMock = vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(async () => redirect("/again"));
+
+      try {
+        const data = await send({});
+
+        expect(fetchMock).toHaveBeenCalledTimes(6);
+        expect(data).toMatchObject({
+          errorDetails: "Too many redirects.",
+          status: "0",
+        });
+      } finally {
+        fetchMock.mockRestore();
+      }
+    });
   });
 });
