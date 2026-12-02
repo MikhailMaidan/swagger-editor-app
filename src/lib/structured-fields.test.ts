@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   canonicalizeSfField,
   decodeBase64,
+  findSfDictionaryDuplicateKeys,
   encodeBase64,
   parseSfDictionary,
   parseSfItem,
@@ -104,6 +105,18 @@ describe("RFC 9651 Structured Field Values", () => {
         ? parseSfDictionary(text)
         : parseSfList(text),
     ).toThrow();
+  });
+
+  it("reports repeated dictionary keys while parsing keeps the last value", () => {
+    expect(findSfDictionaryDuplicateKeys("a=1, b, a=2, b=3, c")).toEqual([
+      "a",
+      "b",
+    ]);
+    expect(findSfDictionaryDuplicateKeys("a=1, b=2")).toEqual([]);
+    expect(serializeSfDictionary(parseSfDictionary("a=1, b, a=2"))).toBe(
+      "a=2, b",
+    );
+    expect(() => findSfDictionaryDuplicateKeys("a=1,")).toThrow();
   });
 
   it("decodes base64 leniently and encodes with padding", () => {

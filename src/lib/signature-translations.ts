@@ -108,6 +108,8 @@ const en = {
   "sig.error.noSignatures":
     "The message has no Signature-Input or Signature field.",
   "sig.error.signatureFields": "This field is not a valid dictionary:",
+  "sig.error.duplicateLabel":
+    "A signature label appears more than once; labels must be unique across all fields:",
   "sig.error.labelMismatch":
     "The label appears in only one of Signature-Input and Signature.",
   "sig.error.unknownLabel": "There is no signature with this label:",
@@ -243,6 +245,8 @@ const ru: Record<keyof typeof en, string> = {
   "sig.error.noSignatures":
     "В сообщении нет полей Signature-Input или Signature.",
   "sig.error.signatureFields": "Это поле не является корректным словарём:",
+  "sig.error.duplicateLabel":
+    "Метка подписи встречается больше одного раза; метки должны быть уникальными во всех полях:",
   "sig.error.labelMismatch":
     "Метка есть только в одном из полей Signature-Input и Signature.",
   "sig.error.unknownLabel": "Подписи с такой меткой нет:",

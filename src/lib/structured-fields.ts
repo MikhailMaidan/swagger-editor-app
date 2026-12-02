@@ -71,6 +71,8 @@ export function decodeBase64(text: string): Uint8Array | null {
 
 class SfParser {
   i = 0;
+  /** Dictionary keys seen more than once (the last value still wins). */
+  duplicateKeys: string[] = [];
   constructor(readonly s: string) {}
   fail(): never {
     throw new SfError(this.i);
@@ -115,8 +117,10 @@ class SfParser {
           params: this.params(),
         };
       const existing = entries.findIndex(([name]) => name === key);
-      if (existing >= 0) entries[existing][1] = member;
-      else entries.push([key, member]);
+      if (existing >= 0) {
+        entries[existing][1] = member;
+        this.duplicateKeys.push(key);
+      } else entries.push([key, member]);
       this.ows();
       if (this.done()) return entries;
       if (this.s[this.i++] !== ",") this.fail();
@@ -307,6 +311,18 @@ export const parseSfList = (text: string) =>
   parseField(text, (parser) => parser.list());
 export const parseSfDictionary = (text: string) =>
   parseField(text, (parser) => parser.dictionary());
+
+/** Keys that occur more than once in a Dictionary. Parsing keeps the last
+ * value, as RFC 9651 requires, but some protocols forbid repeats; for
+ * example RFC 9421 signature labels must be unique across field values. */
+export function findSfDictionaryDuplicateKeys(text: string): string[] {
+  const parser = new SfParser(text);
+  parser.spaces();
+  parser.dictionary();
+  parser.spaces();
+  if (!parser.done()) parser.fail();
+  return [...new Set(parser.duplicateKeys)];
+}
 
 /* ------------------------------------------------------------------ */
 /* Serialization (RFC 9651 §4.1)                                       */

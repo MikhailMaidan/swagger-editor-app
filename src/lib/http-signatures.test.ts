@@ -664,6 +664,65 @@ Date: Tue, 20 Apr 2021 02:07:56 GMT
     ).toThrow(expect.objectContaining({ code }) as SignatureError);
   });
 
+  it("rejects signature labels that repeat within or across fields (Section 4.1)", async () => {
+    const hmac = await signHttpMessage(context(TEST_REQUEST), {
+      label: "one",
+      components: parseComponentLines("@method"),
+      created: 1618884473,
+      expires: null,
+      keyid: "",
+      nonce: "",
+      tag: "",
+      includeAlgorithm: false,
+      algorithm: "hmac-sha256",
+      key: SHARED_SECRET,
+    });
+    const other = await signHttpMessage(context(TEST_REQUEST), {
+      label: "two",
+      components: parseComponentLines("@path"),
+      created: 1618884473,
+      expires: null,
+      keyid: "",
+      nonce: "",
+      tag: "",
+      includeAlgorithm: false,
+      algorithm: "hmac-sha256",
+      key: SHARED_SECRET,
+    });
+    // Distinct labels in separate fields are allowed and both verify.
+    const separate = appendHeaders(TEST_REQUEST, [
+      `Signature-Input: ${hmac.signatureInput}`,
+      `Signature-Input: ${other.signatureInput}`,
+      `Signature: ${hmac.signature}`,
+      `Signature: ${other.signature}`,
+    ]);
+    expect(
+      (await verify(separate, "hmac-sha256", SHARED_SECRET)).map(
+        (r) => r.valid,
+      ),
+    ).toEqual([true, true]);
+    // The same label defined twice, across lines or within one line.
+    const relabelled = other.signatureInput.replace("two=", "one=");
+    for (const message of [
+      appendHeaders(TEST_REQUEST, [
+        `Signature-Input: ${hmac.signatureInput}`,
+        `Signature-Input: ${relabelled}`,
+        `Signature: ${hmac.signature}`,
+      ]),
+      appendHeaders(TEST_REQUEST, [
+        `Signature-Input: ${hmac.signatureInput}`,
+        `Signature: ${hmac.signature}, ${hmac.signature}`,
+      ]),
+    ]) {
+      await expect(
+        verify(message, "hmac-sha256", SHARED_SECRET),
+      ).rejects.toMatchObject({ code: "duplicateLabel", detail: "one" });
+      expect(() => listSignatureLabels(parseHttpMessage(message))).toThrow(
+        expect.objectContaining({ code: "duplicateLabel" }) as SignatureError,
+      );
+    }
+  });
+
   it("rejects a named query parameter that occurs more than once", () => {
     expect(() =>
       createSignatureBase(

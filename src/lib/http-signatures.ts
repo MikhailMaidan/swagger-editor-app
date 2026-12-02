@@ -6,6 +6,7 @@
 import {
   SfError,
   canonicalizeSfField,
+  findSfDictionaryDuplicateKeys,
   decodeBase64,
   encodeBase64,
   isInnerList,
@@ -74,6 +75,7 @@ export type SignatureErrorCode =
   | "noSignatures"
   | "signatureFields"
   | "labelMismatch"
+  | "duplicateLabel"
   | "unknownLabel"
   | "notInnerList"
   | "notByteSequence"
@@ -892,11 +894,21 @@ function readSignatureFields(message: HttpMessage) {
   const read = (field: string) => {
     const values = headerValues(message, field);
     if (!values.length) return null;
+    const combined = values.join(", ");
+    let dictionary;
+    let duplicates: string[];
     try {
-      return parseSfDictionary(values.join(", "));
+      dictionary = parseSfDictionary(combined);
+      duplicates = findSfDictionaryDuplicateKeys(combined);
     } catch {
       throw new SignatureError("signatureFields", field);
     }
+    // RFC 9421 §4.1/§4.2: labels MUST be unique across all field values;
+    // silently keeping the last one would let parties verify different
+    // signatures under the same label.
+    if (duplicates.length)
+      throw new SignatureError("duplicateLabel", duplicates.join(", "));
+    return dictionary;
   };
   const inputs = read("signature-input");
   const signatures = read("signature");
