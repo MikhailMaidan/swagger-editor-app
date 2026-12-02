@@ -100,7 +100,7 @@ describe("SchemaChangePanel", () => {
     );
 
     expect(
-      screen.getByText("Baseline: Catalog API v1.0.0 | 27/08/2026, 08:30:00"),
+      screen.getByText("Baseline: Catalog API v1.0.0 | 27/08/2026, 08:30:00 UTC"),
     ).toBeVisible();
     expect(
       screen.getByText("Required header parameter X-Revision added."),

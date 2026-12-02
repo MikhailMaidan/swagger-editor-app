@@ -27,5 +27,7 @@ export function formatEuropeanDateTime(value: string, language: Language) {
     return value;
   }
 
-  return dateTimeFormatters[language].format(date);
+  // The value is rendered in UTC (see above) so server and client agree;
+  // label it, or readers take it for local time and see it hours off.
+  return `${dateTimeFormatters[language].format(date)} UTC`;
 }
