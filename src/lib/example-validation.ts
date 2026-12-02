@@ -121,8 +121,8 @@ const MAX_SCHEMA_WALK_DEPTH = 16;
 const MAX_REFERENCE_HOPS = 16;
 const MAX_UNIQUE_ITEMS_CHECK = 1000;
 const MAX_PARAM_VALUE_LENGTH = 120;
-const INT32_MIN = -2147483648;
-const INT32_MAX = 2147483647;
+export const INT32_MIN = -2147483648;
+export const INT32_MAX = 2147483647;
 
 const regexCache = new Map<string, RegExp | null>();
 
@@ -435,6 +435,18 @@ const STRING_FORMAT_CHECKS: Record<string, (value: string) => boolean> = {
     ),
 };
 
+/** Checks a value against a known string format. Returns undefined for
+ * formats this tool does not check (format is an annotation by default).
+ * Only own entries count, so names like "hasOwnProperty" are unknown. */
+export function checkStringFormat(
+  format: string,
+  value: string,
+): boolean | undefined {
+  return Object.hasOwn(STRING_FORMAT_CHECKS, format)
+    ? STRING_FORMAT_CHECKS[format](value)
+    : undefined;
+}
+
 function createIssue(
   keyword: ExampleValidationKeyword,
   instancePath: string,
@@ -490,9 +502,7 @@ function validateString(
   }
 
   if (typeof schema.format === "string") {
-    const check = STRING_FORMAT_CHECKS[schema.format];
-
-    if (check && !check(value)) {
+    if (checkStringFormat(schema.format, value) === false) {
       issues.push(
         createIssue("format", instancePath, { format: schema.format }),
       );

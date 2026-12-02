@@ -130,6 +130,7 @@ const parameterValidationMessageKeys: Record<
   enum: "workspace.parameterEnum",
   "exclusive-maximum": "workspace.parameterExclusiveMaximum",
   "exclusive-minimum": "workspace.parameterExclusiveMinimum",
+  format: "workspace.parameterFormat",
   integer: "workspace.parameterInteger",
   maximum: "workspace.parameterMaximum",
   "max-length": "workspace.parameterMaxLength",

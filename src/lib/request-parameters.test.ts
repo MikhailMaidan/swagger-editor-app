@@ -280,6 +280,83 @@ describe("request parameter helpers", () => {
     expect(validate("99")).toEqual([]);
   });
 
+  it("validates string formats and the int32 range from the parameter schema", () => {
+    const result = parseOpenApiSchema(
+      JSON.stringify({
+        openapi: "3.1.0",
+        info: { title: "Formats", version: "1.0.0" },
+        paths: {
+          "/orders/{id}": {
+            get: {
+              parameters: [
+                {
+                  in: "path",
+                  name: "id",
+                  required: true,
+                  schema: { type: "string", format: "uuid" },
+                },
+                {
+                  in: "query",
+                  name: "since",
+                  schema: { type: "string", format: "date" },
+                },
+                { in: "query", name: "at", schema: { format: "date-time" } },
+                {
+                  in: "query",
+                  name: "page",
+                  schema: { type: "integer", format: "int32" },
+                },
+                {
+                  in: "query",
+                  name: "custom",
+                  schema: { type: "string", format: "sku" },
+                },
+                {
+                  in: "query",
+                  name: "odd",
+                  schema: { type: "string", format: "hasOwnProperty" },
+                },
+                {
+                  in: "query",
+                  name: "ratio",
+                  schema: { type: "number", format: "float" },
+                },
+              ],
+              responses: { "200": { description: "OK" } },
+            },
+          },
+        },
+      }),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      return;
+    }
+
+    const [id, since, at, page, custom, odd, ratio] =
+      result.value.endpoints[0].parameters;
+    expect(id.format).toBe("uuid");
+    const issues = (parameter: EndpointParameter, value: string) =>
+      getRequestParameterValidationIssues([parameter], {
+        [getRequestParameterKey(parameter)]: value,
+      }).map((issue) => [issue.code, issue.params.format]);
+
+    expect(issues(id, "3f2c8a3e-9d1b-4c2e-8f7a-1b2c3d4e5f60")).toEqual([]);
+    expect(issues(id, "42")).toEqual([["format", "uuid"]]);
+    expect(issues(since, "2024-02-29")).toEqual([]);
+    expect(issues(since, "2023-02-29")).toEqual([["format", "date"]]);
+    // A format without an explicit type is still checked as a string.
+    expect(issues(at, "2024-01-01T10:00:00Z")).toEqual([]);
+    expect(issues(at, "yesterday")).toEqual([["format", "date-time"]]);
+    expect(issues(page, "2147483647")).toEqual([]);
+    expect(issues(page, "2147483648")).toEqual([["format", "int32"]]);
+    // Unknown formats are annotations, and inherited names are not formats.
+    expect(issues(custom, "anything")).toEqual([]);
+    expect(issues(odd, "anything")).toEqual([]);
+    expect(issues(ratio, "1.5")).toEqual([]);
+  });
+
   it("enforces multipleOf without rejecting valid decimal steps", () => {
     const result = parseOpenApiSchema(
       JSON.stringify({

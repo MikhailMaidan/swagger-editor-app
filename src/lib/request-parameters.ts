@@ -1,4 +1,5 @@
 import type { EndpointParameter } from "./openapi";
+import { INT32_MAX, INT32_MIN, checkStringFormat } from "./example-validation";
 import { isMultipleOf } from "./number-constraints";
 import { getSelectedCharacterCount } from "./text-stats";
 
@@ -16,6 +17,7 @@ export type RequestParameterValidationCode =
   | "enum"
   | "exclusive-maximum"
   | "exclusive-minimum"
+  | "format"
   | "integer"
   | "maximum"
   | "max-length"
@@ -135,6 +137,14 @@ function validateParameterValue(
       return createIssue(parameter, "integer");
     }
 
+    if (
+      parameter.type === "integer" &&
+      parameter.format === "int32" &&
+      (numericValue < INT32_MIN || numericValue > INT32_MAX)
+    ) {
+      return createIssue(parameter, "format", { format: "int32" });
+    }
+
     if (parameter.minimum !== undefined && numericValue < parameter.minimum) {
       return createIssue(parameter, "minimum", {
         minimum: String(parameter.minimum),
@@ -173,6 +183,15 @@ function validateParameterValue(
         divisor: String(parameter.multipleOf),
       });
     }
+  }
+
+  if (
+    parameter.format &&
+    // Untyped schemas (readSchemaType gives "") are checked as strings.
+    (!parameter.type || parameter.type === "string") &&
+    checkStringFormat(parameter.format, value) === false
+  ) {
+    return createIssue(parameter, "format", { format: parameter.format });
   }
 
   const characterCount =

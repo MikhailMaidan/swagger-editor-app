@@ -61,6 +61,12 @@ describe("example validation", () => {
     for (const [format, value] of invalid) {
       expect(validate({ format, type: "string" }, value)).toEqual(["format@"]);
     }
+
+    // Only real formats are checked; inherited object names are unknown
+    // formats, not validators (hasOwnProperty used to reject everything).
+    for (const format of ["hasOwnProperty", "isPrototypeOf", "constructor"]) {
+      expect(validate({ format, type: "string" }, "anything")).toEqual([]);
+    }
   });
 
   it("checks numeric bounds in OpenAPI 3.0 and 3.1 styles", () => {

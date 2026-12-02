@@ -20,6 +20,8 @@ export type EndpointParameter = {
   minLength?: number;
   multipleOf?: number;
   pattern?: string;
+  /** Schema format, e.g. uuid, date or int32. */
+  format?: string;
   type?: string;
 };
 
@@ -650,6 +652,10 @@ function normalizeParameters(
           : undefined,
       name: readString(parameter.name, "Unnamed parameter"),
       pattern: readString(parameterSchema.pattern),
+      format:
+        typeof parameterSchema.format === "string" && parameterSchema.format
+          ? parameterSchema.format
+          : undefined,
       required: parameter.required === true || parameter.in === "path",
       type: readSchemaType(parameterSchema.type),
     });

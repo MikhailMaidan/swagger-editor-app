@@ -4455,6 +4455,7 @@ export const translations = {
     "workspace.parameterExclusiveMaximum": "{name} must be less than {maximum}.",
     "workspace.parameterExclusiveMinimum":
       "{name} must be greater than {minimum}.",
+    "workspace.parameterFormat": "{name} must be a valid {format} value.",
     "workspace.parameterInputLabel": "{location} parameter {name}",
     "workspace.parameterInteger": "{name} must be a whole number.",
     "workspace.parameterMaximum": "{name} must be at most {maximum}.",
@@ -9769,6 +9770,8 @@ export const translations = {
       "Параметр {name} должен быть меньше {maximum}.",
     "workspace.parameterExclusiveMinimum":
       "Параметр {name} должен быть больше {minimum}.",
+    "workspace.parameterFormat":
+      "Параметр {name} должен быть корректным значением формата {format}.",
     "workspace.parameterInputLabel": "{location} параметр {name}",
     "workspace.parameterInteger": "Параметр {name} должен быть целым числом.",
     "workspace.parameterMaximum":
