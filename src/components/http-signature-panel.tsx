@@ -115,6 +115,9 @@ export const HttpSignaturePanel = memo(function HttpSignaturePanel() {
       return { labels: [] as string[], isResponse: false };
     }
   }, [message]);
+  // A chosen label that is no longer in the message falls back to "All
+  // signatures" in the selector, so verification must use the same value.
+  const selectedLabel = labels.includes(labelChoice) ? labelChoice : "";
 
   function fail(error: unknown) {
     if (error instanceof SignatureError)
@@ -236,7 +239,7 @@ export const HttpSignaturePanel = memo(function HttpSignaturePanel() {
       const checks = await verifyHttpMessage(context(), {
         algorithm: verifyAlgorithm,
         key: verifyKey,
-        label: labelChoice || null,
+        label: selectedLabel || null,
         required: parseComponentLines(required),
         maxAge: seconds(maxAge),
         now: seconds(now) ?? nowSeconds(),
@@ -599,7 +602,7 @@ export const HttpSignaturePanel = memo(function HttpSignaturePanel() {
                 {t("sig.labelChoice")}
                 <select
                   className={inputClass}
-                  value={labels.includes(labelChoice) ? labelChoice : ""}
+                  value={selectedLabel}
                   onChange={(event) => setLabelChoice(event.target.value)}
                 >
                   <option value="">{t("sig.allLabels")}</option>

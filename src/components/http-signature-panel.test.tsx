@@ -154,6 +154,23 @@ describe("HttpSignaturePanel", () => {
     ]);
   });
 
+  it("verifies all signatures once the chosen label leaves the message", async () => {
+    await setup();
+    fireEvent.click(button(en["sig.example"]));
+    change(en["sig.labelChoice"], "sig-b26");
+    // Re-label the signature: the old choice no longer exists, so the
+    // selector falls back to "All signatures" and verification must too.
+    change(
+      en["sig.message"],
+      field(en["sig.message"]).value.replaceAll("sig-b26=", "renamed="),
+    );
+    expect(field(en["sig.labelChoice"]).value).toBe("");
+    fireEvent.click(button(en["sig.verify"]));
+    expect(await results()).toEqual([
+      expect.stringContaining("renamed: valid signature."),
+    ]);
+  });
+
   it("asks for the related request when the target is a response", async () => {
     await setup();
     fireEvent.click(button(en["sig.example"]));
