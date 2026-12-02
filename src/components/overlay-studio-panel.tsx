@@ -22,6 +22,7 @@ import {
   type OverlayPreview,
 } from "@/lib/openapi-overlay";
 import { writeTextToClipboard } from "@/lib/clipboard";
+import { isComposingKeyboardEvent } from "@/lib/keyboard-shortcut";
 import { downloadTextFile } from "@/lib/schema-download";
 import type { SchemaFormat } from "@/lib/openapi";
 import type { TranslationKey } from "@/lib/translations";
@@ -286,7 +287,11 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
                   setQueryResult(null);
                 }}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter") {
+                  // Enter that confirms an IME composition is not a submit.
+                  if (
+                    event.key === "Enter" &&
+                    !isComposingKeyboardEvent(event)
+                  ) {
                     event.preventDefault();
                     runQuery();
                   }

@@ -66,6 +66,14 @@ describe("OverlayStudioPanel", () => {
       screen.getByText("$['paths']['/legacy']['get']"),
     ).toBeInTheDocument();
     change(en["overlay.query"], "$.paths[");
+    // Enter that confirms an IME composition must not run the query.
+    for (const composing of [{ isComposing: true }, { keyCode: 229 }]) {
+      fireEvent.keyDown(screen.getByLabelText(en["overlay.query"]), {
+        key: "Enter",
+        ...composing,
+      });
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    }
     fireEvent.keyDown(screen.getByLabelText(en["overlay.query"]), {
       key: "Enter",
     });
