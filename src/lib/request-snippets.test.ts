@@ -547,8 +547,35 @@ describe("request snippets", () => {
         { location: "cookie", name: "session", value: "a b" },
       ],
     });
-    expect(code).toContain("'Cookie' = 'session=a%20b'");
+    expect(code).toContain("'session=a%20b')");
     expect(code).not.toContain("stale=old");
+  });
+
+  it("sends PowerShell cookies through a web session, which replaces the header", () => {
+    // Windows PowerShell 5.1 drops a Cookie header without any error.
+    const code = createRequestCode("powershell", {
+      ...getRequest,
+      parameters: [
+        { location: "cookie", name: "sid", value: "a;b" },
+        { location: "cookie", name: "theme", value: "dark" },
+      ],
+    });
+    expect(code).not.toContain("'Cookie'");
+    expect(code).toContain(
+      "$session.Cookies.SetCookies('https://api.example.com/users/{id}', 'sid=a%3Bb,theme=dark')\n",
+    );
+    expect(code).toContain("-WebSession $session");
+    expect(
+      createRequestCode("powershell", {
+        ...getRequest,
+        parameters: [
+          { location: "header", name: "Cookie", value: "a=1,2; b=3" },
+        ],
+      }),
+    ).toContain("'a=1%2C2,b=3')");
+    expect(createRequestCode("powershell", getRequest)).not.toContain(
+      "$session",
+    );
   });
 
   it("passes content types the way each client expects", () => {

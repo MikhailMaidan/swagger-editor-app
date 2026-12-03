@@ -860,6 +860,8 @@ function createPowerShellSnippet(request: SnippetRequest) {
   for (const header of withoutContentType(request.headers)) {
     headersByName.set(header[0].toLowerCase(), header);
   }
+  const cookie = headersByName.get("cookie")?.[1];
+  headersByName.delete("cookie");
   const headers = [...headersByName.values()];
   const lines: string[] = [];
   const args = [
@@ -877,6 +879,17 @@ function createPowerShellSnippet(request: SnippetRequest) {
       "}",
     );
     args.push("-Headers $headers");
+  }
+
+  if (cookie) {
+    // Windows PowerShell replaces a Cookie header with its session's cookies,
+    // so the request would silently go out without it. SetCookies separates
+    // cookies with commas, which a cookie value may not contain unencoded.
+    lines.push(
+      "$session = New-Object Microsoft.PowerShell.Commands.WebRequestSession",
+      `$session.Cookies.SetCookies(${quotePowerShell(request.url)}, ${quotePowerShell(cookie.replace(/,/g, "%2C").split(/;\s*/).join(","))})`,
+    );
+    args.push("-WebSession $session");
   }
 
   if (request.body !== null) {
