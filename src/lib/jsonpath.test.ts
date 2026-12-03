@@ -173,6 +173,67 @@ describe("RFC 9535 JSONPath", () => {
     );
   });
 
+  it("matches patterns that make backtracking engines hang", () => {
+    const text = "a".repeat(5000);
+    for (const pattern of ["(a+)+b", "(a|a)*b", "(a*)*b"]) {
+      expect(values(`$[?match(@, '${pattern}')]`, [text])).toEqual([]);
+      expect(values(`$[?search(@, '${pattern}')]`, [text])).toEqual([]);
+      expect(values(`$[?match(@, '${pattern}')]`, [`${text}b`])).toHaveLength(
+        1,
+      );
+    }
+    // Counted repetition that would expand without end is refused.
+    expect(() =>
+      values("$[?match(@, '((a{999}){999}){999}')]", [text]),
+    ).toThrow(expect.objectContaining({ code: "limit" }) as JsonPathError);
+  });
+
+  it("agrees with ECMAScript on generated patterns", () => {
+    let seed = 11;
+    const pick = <T>(items: T[]) =>
+      items[(seed = (seed * 48271) % 2147483647) % items.length];
+    const atoms = ["a", "b", ".", "[ab]", "[^a]", "\\p{L}", "\\.", "^", "$"];
+    const build = (depth: number): string =>
+      Array.from({ length: pick([1, 2, 3]) }, () => {
+        const atom = pick(atoms);
+        if (atom === "^" || atom === "$") return atom;
+        return (
+          (depth && pick([true, false])
+            ? `(${build(depth - 1)}|${build(depth - 1)})`
+            : atom) + pick(["", "", "*", "+", "?", "{2}", "{0,2}", "{1,}"])
+        );
+      }).join("");
+    const texts = [
+      "",
+      "a",
+      "b",
+      "ab",
+      "ba",
+      "aab",
+      "a.b",
+      "abab",
+      "\n",
+      "é😀b",
+    ];
+    let matched = 0;
+    for (let round = 0; round < 1500; round++) {
+      const pattern = build(2);
+      const source = translateIRegexp(pattern)!;
+      for (const [name, regex] of [
+        ["match", new RegExp(`^(?:${source})$`, "u")],
+        ["search", new RegExp(source, "u")],
+      ] as const) {
+        const expected = texts.filter((text) => regex.test(text));
+        matched += expected.length;
+        expect(
+          values(`$[?${name}(@, ${JSON.stringify(pattern)})]`, texts),
+          `${name} ${pattern}`,
+        ).toEqual(expected);
+      }
+    }
+    expect(matched).toBeGreaterThan(1000);
+  });
+
   it("bounds query length, nesting and evaluation work", () => {
     expect(() => parseJsonPath(`$${".a".repeat(3000)}`)).toThrow(
       expect.objectContaining({ code: "limit" }) as JsonPathError,

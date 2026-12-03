@@ -4,6 +4,13 @@
  * RFC 9485 I-Regexp. Work and nesting are bounded so a query typed into the
  * browser cannot hang the tab. */
 
+import {
+  LinearRegExpLimitError,
+  compileLinearRegExp,
+  testLinearRegExp,
+  type LinearRegExp,
+} from "./linear-regexp";
+
 export type JsonPathValue =
   | null
   | boolean
@@ -29,6 +36,8 @@ export class JsonPathError extends Error {
 export const MAX_JSONPATH_LENGTH = 4096;
 const MAX_NESTING = 64;
 const MAX_WORK = 2_000_000;
+/** A regular expression step is far cheaper than visiting a node. */
+const REGEXP_STEPS_PER_WORK = 20;
 const MAX_SAFE = 2 ** 53 - 1;
 
 type Selector =
@@ -711,8 +720,13 @@ function callFunction(
       const text = valueOf(expr.args[0], current, root, budget);
       const pattern = valueOf(expr.args[1], current, root, budget);
       if (typeof text !== "string" || typeof pattern !== "string") return false;
-      const regex = compileIRegexp(pattern, expr.name === "match");
-      return regex !== null && regex.test(text);
+      const regex = compileIRegexp(pattern);
+      return (
+        regex !== null &&
+        testLinearRegExp(regex, text, expr.name === "match", (steps) =>
+          spend(budget, steps / REGEXP_STEPS_PER_WORK),
+        )
+      );
     }
   }
 }
@@ -799,7 +813,7 @@ export function formatNormalizedPath(location: JsonPathLocation): string {
 /* ------------------------------------------------------------------ */
 /* RFC 9485 I-Regexp → ECMAScript (u flag)                             */
 
-const regexCache = new Map<string, RegExp | null>();
+const regexCache = new Map<string, LinearRegExp | null>();
 const CATEGORY =
   /^(?:L[lmotu]?|M[cen]?|N[dlo]?|P[c-fios]?|Z[lps]?|S[ckmo]?|C[cfno]?)$/;
 const SINGLE_ESCAPES = "()*+-.?[\\]^{|}nrt";
@@ -936,19 +950,23 @@ export function translateIRegexp(pattern: string): string | null {
   }
 }
 
-function compileIRegexp(pattern: string, full: boolean): RegExp | null {
-  const key = `${full ? "m" : "s"}:${pattern}`;
-  if (regexCache.has(key)) return regexCache.get(key)!;
+function compileIRegexp(pattern: string): LinearRegExp | null {
+  const cached = regexCache.get(pattern);
+  if (cached !== undefined) return cached;
   const translated = translateIRegexp(pattern);
-  let regex: RegExp | null = null;
+  let regex: LinearRegExp | null = null;
   if (translated !== null) {
     try {
-      regex = new RegExp(full ? `^(?:${translated})$` : translated, "u");
-    } catch {
-      regex = null;
+      // ECMAScript rejects the remaining errors, such as reversed ranges. It
+      // only validates: its backtracking could take exponential time.
+      new RegExp(translated, "u");
+      regex = compileLinearRegExp(translated);
+    } catch (error) {
+      if (error instanceof LinearRegExpLimitError)
+        throw new JsonPathError("limit", 0);
     }
   }
   if (regexCache.size > 256) regexCache.clear();
-  regexCache.set(key, regex);
+  regexCache.set(pattern, regex);
   return regex;
 }
