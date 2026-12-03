@@ -589,6 +589,21 @@ describe("request snippets", () => {
         contentType: "application/json; charset=utf-8",
       }),
     ).toContain('Encoding.UTF8, "application/json");');
+    // StringContent drops parameters, so they need the full header value.
+    expect(csharp).not.toContain("MediaTypeHeaderValue");
+    for (const [contentType, kept] of [
+      ["application/json; charset=utf-8", false],
+      ["application/json; v=2.0", true],
+      ["application/json; charset=utf-8; v=2.0", true],
+      ["multipart/form-data;boundary=abc", true],
+    ] as const) {
+      expect(
+        createRequestCode("csharp", { ...jsonRequest, contentType }).includes(
+          `MediaTypeHeaderValue.Parse("${contentType}");`,
+        ),
+        contentType,
+      ).toBe(kept);
+    }
     expect(createRequestCode("powershell", jsonRequest)).toContain(
       "-ContentType 'application/json' -Body $body -UseBasicParsing",
     );

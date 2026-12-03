@@ -636,6 +636,14 @@ function createCSharpSnippet(request: SnippetRequest) {
     lines.push(
       `request.Content = new StringContent(${quoteJsonStyle(request.body)}, Encoding.UTF8, ${quoteJsonStyle(toMediaType(request.contentType))});`,
     );
+
+    // StringContent takes only the bare type. Other parameters matter too, such
+    // as an API version (v=2.0) or a multipart boundary.
+    if (/;\s*(?!charset\s*=)[^;\s]/i.test(request.contentType)) {
+      lines.push(
+        `request.Content.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.Parse(${quoteJsonStyle(request.contentType)});`,
+      );
+    }
   }
 
   for (const [name, value] of headers.filter(isContentHeader)) {
