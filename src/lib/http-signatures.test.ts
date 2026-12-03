@@ -737,6 +737,23 @@ Date: Tue, 20 Apr 2021 02:07:56 GMT
     );
   });
 
+  it("inserts headers below the start line when blank lines precede it", () => {
+    const pasted =
+      "\r\n\r\nGET /a HTTP/1.1\r\nHost: example.com\r\n\r\nbody\n\nend";
+    const expected = {
+      ...parseHttpMessage(pasted),
+      headers: [
+        { name: "Host", value: "example.com" },
+        { name: "X-A", value: "1" },
+      ],
+    };
+    expect(expected.body).toBe("body\n\nend");
+    expect(parseHttpMessage(withHeader(pasted, "X-A", "1"))).toEqual(expected);
+    expect(parseHttpMessage(appendHeaders(pasted, ["X-A: 1"]))).toEqual(
+      expected,
+    );
+  });
+
   it("parses messages, field-type declarations and component lines strictly", () => {
     expect(parseHttpMessage("HTTP/2 204\nVary: accept\n\n")).toEqual({
       kind: "response",

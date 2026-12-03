@@ -120,14 +120,20 @@ export type HttpMessage =
 
 const FIELD_NAME = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 
+/** Start line and headers, then the body. Blank lines before the start line,
+ * common in pasted messages, are not part of either. */
+function splitMessage(text: string) {
+  const normalized = text.replace(/\r\n/g, "\n").replace(/^\n+/, "");
+  const split = normalized.indexOf("\n\n");
+  return split < 0
+    ? { head: normalized.replace(/\n+$/, ""), body: "" }
+    : { head: normalized.slice(0, split), body: normalized.slice(split + 2) };
+}
+
 export function parseHttpMessage(text: string): HttpMessage {
   if (getByteSize(text) > MAX_SIGNATURE_MESSAGE_BYTES)
     throw new SignatureError("limit");
-  const normalized = text.replace(/\r\n/g, "\n").replace(/^\n+/, "");
-  const split = normalized.indexOf("\n\n");
-  const head =
-    split < 0 ? normalized.replace(/\n+$/, "") : normalized.slice(0, split);
-  const body = split < 0 ? "" : normalized.slice(split + 2);
+  const { head, body } = splitMessage(text);
   const [startLine = "", ...lines] = head.split("\n");
   const headers: HttpHeader[] = [];
   for (const [index, line] of lines.entries()) {
@@ -164,11 +170,7 @@ export function parseHttpMessage(text: string): HttpMessage {
 
 /** Sets a header (replacing any instances) in the message text. */
 export function withHeader(text: string, name: string, value: string) {
-  const normalized = text.replace(/\r\n/g, "\n");
-  const split = normalized.indexOf("\n\n");
-  const head =
-    split < 0 ? normalized.replace(/\n+$/, "") : normalized.slice(0, split);
-  const rest = split < 0 ? "" : normalized.slice(split);
+  const { head, body } = splitMessage(text);
   const lower = name.toLowerCase();
   const lines = head.split("\n");
   const kept: string[] = [lines[0]];
@@ -181,17 +183,13 @@ export function withHeader(text: string, name: string, value: string) {
     }
     kept.push(lines[i]);
   }
-  return `${[...kept, `${name}: ${value}`].join("\n")}${rest || "\n\n"}`;
+  return `${[...kept, `${name}: ${value}`].join("\n")}\n\n${body}`;
 }
 
 /** Appends header lines without replacing existing instances. */
 export function appendHeaders(text: string, lines: string[]) {
-  const normalized = text.replace(/\r\n/g, "\n");
-  const split = normalized.indexOf("\n\n");
-  const head =
-    split < 0 ? normalized.replace(/\n+$/, "") : normalized.slice(0, split);
-  const rest = split < 0 ? "\n\n" : normalized.slice(split);
-  return `${[head, ...lines].join("\n")}${rest}`;
+  const { head, body } = splitMessage(text);
+  return `${[head, ...lines].join("\n")}\n\n${body}`;
 }
 
 /* ------------------------------------------------------------------ */
