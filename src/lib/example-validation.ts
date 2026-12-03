@@ -422,7 +422,8 @@ function isValidIpv6(value: string) {
 const STRING_FORMAT_CHECKS: Record<string, (value: string) => boolean> = {
   date: isValidDate,
   "date-time": isValidDateTime,
-  email: (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value),
+  // A domain needs no dot: admin@localhost is a valid address.
+  email: (value) => /^[^\s@]+@[^\s@]+$/.test(value),
   ipv4: (value) =>
     /^(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/.test(
       value,

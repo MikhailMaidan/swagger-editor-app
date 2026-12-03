@@ -187,8 +187,9 @@ function validateParameterValue(
 
   if (
     parameter.format &&
-    // Untyped schemas (readSchemaType gives "") are checked as strings.
-    (!parameter.type || parameter.type === "string") &&
+    // A string format only constrains strings. Untyped parameters include
+    // unions such as ["integer", "string"], where a number is valid too.
+    parameter.type === "string" &&
     checkStringFormat(parameter.format, value) === false
   ) {
     return createIssue(parameter, "format", { format: parameter.format });

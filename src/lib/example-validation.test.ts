@@ -38,6 +38,7 @@ describe("example validation", () => {
       ["date", "2024-02-29"],
       ["date-time", "2024-01-31T23:59:60.5+03:00"],
       ["email", "dev@example.com"],
+      ["email", "admin@localhost"],
       ["ipv4", "192.168.0.1"],
       ["ipv6", "2001:db8::1"],
       ["uri", "https://example.com/a?b=c"],

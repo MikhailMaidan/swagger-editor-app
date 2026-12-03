@@ -321,6 +321,11 @@ describe("request parameter helpers", () => {
                   name: "ratio",
                   schema: { type: "number", format: "float" },
                 },
+                {
+                  in: "query",
+                  name: "union",
+                  schema: { type: ["integer", "string"], format: "date-time" },
+                },
               ],
               responses: { "200": { description: "OK" } },
             },
@@ -334,7 +339,7 @@ describe("request parameter helpers", () => {
       return;
     }
 
-    const [id, since, at, page, custom, odd, ratio] =
+    const [id, since, at, page, custom, odd, ratio, union] =
       result.value.endpoints[0].parameters;
     expect(id.format).toBe("uuid");
     const issues = (parameter: EndpointParameter, value: string) =>
@@ -346,9 +351,24 @@ describe("request parameter helpers", () => {
     expect(issues(id, "42")).toEqual([["format", "uuid"]]);
     expect(issues(since, "2024-02-29")).toEqual([]);
     expect(issues(since, "2023-02-29")).toEqual([["format", "date"]]);
-    // A format without an explicit type is still checked as a string.
-    expect(issues(at, "2024-01-01T10:00:00Z")).toEqual([]);
-    expect(issues(at, "yesterday")).toEqual([["format", "date-time"]]);
+    // A string format does not constrain numbers, so parameters that may be
+    // numeric (untyped or a union) must accept e.g. a Unix timestamp.
+    expect(issues(at, "1700000000")).toEqual([]);
+    expect(issues(union, "1700000000")).toEqual([]);
+    expect(issues({ ...at, type: "string" }, "1700000000")).toEqual([
+      ["format", "date-time"],
+    ]);
+    for (const [format, valid, invalid] of [
+      ["email", "admin@localhost", "nope"],
+      ["ipv4", "10.0.0.1", "256.1.1.1"],
+      ["ipv6", "::1", "10.0.0.1"],
+      ["uri", "https://example.com/a", "/relative"],
+    ]) {
+      expect(issues({ ...since, format }, valid)).toEqual([]);
+      expect(issues({ ...since, format }, invalid)).toEqual([
+        ["format", format],
+      ]);
+    }
     expect(issues(page, "2147483647")).toEqual([]);
     expect(issues(page, "2147483648")).toEqual([["format", "int32"]]);
     // Unknown formats are annotations, and inherited names are not formats.
