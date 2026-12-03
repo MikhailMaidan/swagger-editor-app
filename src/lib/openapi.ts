@@ -882,9 +882,10 @@ export function selectDefaultResponse(responses: ResponseSummary[]) {
 // a double-quoted shell string; left raw, a URL or header containing any of
 // them (e.g. `say "hi"`) produces a cURL command with an unterminated quote
 // or, worse, one that runs `$(...)`/backtick command substitution if pasted
-// into a real shell.
+// into a real shell. Interactive shells also expand "!" there ("!!" becomes the
+// previous command) and keep a backslash before it, so it gets single quotes.
 function escapeCurlDoubleQuoted(value: string) {
-  return value.replace(/[\\"$`]/g, "\\$&");
+  return value.replace(/[\\"$`]/g, "\\$&").replace(/!+/g, `"'$&'"`);
 }
 
 export function createCurlPreview(

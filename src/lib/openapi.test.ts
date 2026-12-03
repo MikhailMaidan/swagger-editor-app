@@ -832,6 +832,21 @@ describe("openapi helpers", () => {
     );
   });
 
+  it("keeps exclamation marks away from the shell's history expansion", () => {
+    expect(
+      createCurlPreview("GET", "/users", false, "https://api.example.com", [
+        { location: "query", name: "q", value: "hi!" },
+        { location: "header", name: "X-Key", value: 'a!!b"c' },
+      ]),
+    ).toBe(
+      [
+        "curl -X GET",
+        `  "https://api.example.com/users?q=hi"'!'""`,
+        String.raw`  -H "X-Key: a"'!!'"b\"c"`,
+      ].join(" \\\n"),
+    );
+  });
+
   it("uses curl -I for HEAD, since -X HEAD waits for a body that never arrives", () => {
     expect(
       createCurlPreview("HEAD", "/users", false, "https://api.example.com", [
