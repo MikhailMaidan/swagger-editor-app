@@ -27,6 +27,46 @@ describe("server URL validation", () => {
     }
   });
 
+  it("recognizes internal addresses in every form DNS can return", () => {
+    for (const address of [
+      "::",
+      "0:0:0:0:0:0:0:1",
+      "::127.0.0.1",
+      "::ffff:a9fe:a9fe",
+      "64:ff9b::169.254.169.254",
+      "64:ff9b:1::1",
+      "2002:7f00:1::",
+      "fc00::1",
+      "fdff::1",
+      "fe80::1%eth0",
+      "fec0::1",
+      "ff02::1",
+      "192.0.0.192",
+      "168.63.129.16",
+      "198.19.0.1",
+      "224.0.0.1",
+      "255.255.255.255",
+    ]) {
+      expect(isPrivateOrLocalHostname(address), address).toBe(true);
+    }
+
+    // Public addresses next to those ranges, or wrapped the same way.
+    for (const address of [
+      "93.184.216.34",
+      "168.63.129.17",
+      "192.0.1.1",
+      "198.20.0.1",
+      "223.255.255.255",
+      "2606:4700:4700::1111",
+      "2001:db8:1:2:3:4:5:6",
+      "::ffff:93.184.216.34",
+      "64:ff9b::93.184.216.34",
+      "2002:5db8:d822::1",
+    ]) {
+      expect(isPrivateOrLocalHostname(address), address).toBe(false);
+    }
+  });
+
   it("does not mistake public domain names for private IPv6 addresses", () => {
     expect(isPrivateOrLocalHostname("fca.example.com")).toBe(false);
     expect(isPrivateOrLocalHostname("fdnews.example.com")).toBe(false);
