@@ -125,7 +125,7 @@ describe("request preview download cleanup", () => {
     );
   });
 
-  it("starts downloaded PowerShell scripts with a UTF-8 byte order mark", async () => {
+  it("writes PowerShell and Java files their tools read in any code page", async () => {
     // Without it Windows PowerShell 5.1 decodes the file in the ANSI code page.
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     const readBytes = (blob: Blob) =>
@@ -152,6 +152,14 @@ describe("request preview download cleanup", () => {
     expect(await readBytes(createObjectURL.mock.calls[1][0] as Blob)).toEqual(
       utf8,
     );
+
+    // Java before 18 has the same problem but rejects a byte order mark.
+    downloadRequestPreviewFile('"é 😀"', "java", "POST", "/notes");
+    expect(
+      String.fromCharCode(
+        ...(await readBytes(createObjectURL.mock.calls[2][0] as Blob)),
+      ),
+    ).toBe('"\\u00e9 \\ud83d\\ude00"');
   });
 
   it("releases the temporary URL when creating the download link fails", () => {

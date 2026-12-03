@@ -48,6 +48,27 @@ export function getRequestPreviewDownloadMetadata(
   };
 }
 
+// Some tools read source files in the system's code page instead of UTF-8, so
+// text such as Cyrillic is garbled unless the file itself rules that out.
+function encodeForFile(content: string, format: RequestPreviewFormat) {
+  // Windows PowerShell 5.1 needs a byte order mark. Under cp1251 a byte of UTF-8
+  // Cyrillic even decodes to a quote it honours, breaking the script.
+  if (format === "powershell") {
+    return `\uFEFF${content}`;
+  }
+
+  // Java before 18 does the same but rejects a byte order mark. Java source may
+  // spell any character as a Unicode escape instead.
+  if (format === "java") {
+    return content.replace(
+      /[^\x00-\x7f]/g,
+      (unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, "0")}`,
+    );
+  }
+
+  return content;
+}
+
 export function downloadRequestPreviewFile(
   content: string,
   format: RequestPreviewFormat,
@@ -59,10 +80,7 @@ export function downloadRequestPreviewFile(
     method,
     path,
   );
-  // Windows PowerShell 5.1 reads a .ps1 without a byte order mark in the ANSI
-  // code page, so non-ASCII literals are garbled; under cp1251 a byte of UTF-8
-  // Cyrillic even decodes to a quote PowerShell honours, breaking the script.
-  const fileContent = format === "powershell" ? `\uFEFF${content}` : content;
+  const fileContent = encodeForFile(content, format);
   const objectUrl = URL.createObjectURL(
     new Blob([fileContent], { type: contentType }),
   );
