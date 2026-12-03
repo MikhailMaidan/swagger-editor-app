@@ -2,14 +2,11 @@ import {
   createCurlPreview,
   createFetchPreview,
   createHttpPreview,
+  resolveRequestHeaders,
   type CurlParameter,
 } from "./openapi";
 import { formatJsonBody, isJsonMediaType } from "./request-body";
-import {
-  buildCookieHeaderValue,
-  buildRequestUrl,
-  hasSendableRequestBody,
-} from "./request-url";
+import { buildRequestUrl, hasSendableRequestBody } from "./request-url";
 
 export type SnippetLanguage =
   | "csharp"
@@ -228,22 +225,17 @@ function toMediaType(contentType: string) {
 function createSnippetRequest(input: RequestCodeInput): SnippetRequest {
   const method = input.method.toUpperCase();
   const hasBody = hasSendableRequestBody(method, input.requestBody);
-  const headers: Array<[string, string]> = input.parameters
-    .filter((parameter) => parameter.location === "header")
-    .map((parameter) => [parameter.name, parameter.value]);
-  const cookieHeader = buildCookieHeaderValue(input.parameters);
-
-  if (cookieHeader) {
-    headers.push(["Cookie", cookieHeader]);
-  }
-
-  if (hasBody) {
-    headers.push(["Content-Type", input.contentType]);
-  }
+  const headers = resolveRequestHeaders(
+    input.parameters,
+    hasBody ? input.contentType : null,
+  );
+  const contentType = headers.find(
+    ([name]) => name.toLowerCase() === "content-type",
+  )?.[1];
 
   return {
     body: hasBody ? input.requestBody : null,
-    contentType: hasBody ? input.contentType : "",
+    contentType: (hasBody && contentType) || "",
     headers,
     method,
     // Line breaks never belong in a URL and would break single-line literals.

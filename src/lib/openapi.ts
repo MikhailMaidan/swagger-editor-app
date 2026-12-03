@@ -888,6 +888,35 @@ function escapeCurlDoubleQuoted(value: string) {
   return value.replace(/[\\"$`]/g, "\\$&").replace(/!+/g, `"'$&'"`);
 }
 
+/** The headers a request is sent with, each once, as Try it out sends them: a
+ * Content-Type parameter overrides the body's type, and cookie parameters
+ * replace a Cookie header. Names match regardless of case. */
+export function resolveRequestHeaders(
+  parameters: CurlParameter[],
+  bodyContentType: string | null,
+): Array<[string, string]> {
+  const headers = new Map<string, [string, string]>();
+
+  for (const { location, name, value } of parameters) {
+    if (location === "header") {
+      headers.set(name.toLowerCase(), [name, value]);
+    }
+  }
+
+  const cookieHeader = buildCookieHeaderValue(parameters);
+
+  if (cookieHeader) {
+    headers.delete("cookie");
+    headers.set("cookie", ["Cookie", cookieHeader]);
+  }
+
+  if (bodyContentType !== null && !headers.has("content-type")) {
+    headers.set("content-type", ["Content-Type", bodyContentType]);
+  }
+
+  return [...headers.values()];
+}
+
 export function createCurlPreview(
   method: string,
   path: string,
@@ -908,29 +937,21 @@ export function createCurlPreview(
     `"${escapeCurlDoubleQuoted(url)}"`,
   ];
 
-  parameters
-    .filter((parameter) => parameter.location === "header")
-    .forEach((parameter) => {
-      parts.push(
-        `-H "${escapeCurlDoubleQuoted(parameter.name)}: ${escapeCurlDoubleQuoted(parameter.value)}"`,
-      );
-    });
-
-  const cookieHeader = buildCookieHeaderValue(parameters);
-
-  if (cookieHeader) {
-    parts.push(`-H "Cookie: ${escapeCurlDoubleQuoted(cookieHeader)}"`);
-  }
+  resolveRequestHeaders(
+    parameters,
+    hasRequestBody ? contentType : null,
+  ).forEach(([name, value]) => {
+    parts.push(
+      `-H "${escapeCurlDoubleQuoted(name)}: ${escapeCurlDoubleQuoted(value)}"`,
+    );
+  });
 
   if (hasRequestBody) {
     const body = requestBody.trim() ? requestBody : "{...}";
     // A leading @ is payload text, never a local file or stdin reference.
     const dataOption = body.startsWith("@") ? "--data-raw" : "-d";
 
-    parts.push(
-      `-H "Content-Type: ${escapeCurlDoubleQuoted(contentType)}"`,
-      `${dataOption} '${body.replaceAll("'", "'\\''")}'`,
-    );
+    parts.push(`${dataOption} '${body.replaceAll("'", "'\\''")}'`);
   }
 
   return parts.join(" \\\n  ");
@@ -977,20 +998,11 @@ function createRequestPreviewHeaders(
 ) {
   const headers: Record<string, string> = Object.create(null);
 
-  parameters
-    .filter((parameter) => parameter.location === "header")
-    .forEach((parameter) => {
-      headers[parameter.name] = parameter.value;
-    });
-
-  const cookieHeader = buildCookieHeaderValue(parameters);
-
-  if (cookieHeader) {
-    headers.Cookie = cookieHeader;
-  }
-
-  if (hasRequestBody) {
-    headers["Content-Type"] = contentType;
+  for (const [name, value] of resolveRequestHeaders(
+    parameters,
+    hasRequestBody ? contentType : null,
+  )) {
+    headers[name] = value;
   }
 
   return headers;

@@ -8,6 +8,7 @@ import {
   isSnippetLanguage,
   REQUEST_CODE_FORMATS,
   SNIPPET_LANGUAGES,
+  type RequestCodeFormat,
   type RequestCodeInput,
 } from "./request-snippets";
 
@@ -576,6 +577,26 @@ describe("request snippets", () => {
     expect(createRequestCode("powershell", getRequest)).not.toContain(
       "$session",
     );
+  });
+
+  it("sends each header once, as Try it out does, in every sample", () => {
+    const input: RequestCodeInput = {
+      ...jsonRequest,
+      parameters: [
+        { location: "header", name: "content-type", value: "text/plain" },
+        { location: "header", name: "cookie", value: "stale=old" },
+        { location: "cookie", name: "session", value: "abc" },
+      ],
+    };
+    for (const format of Object.keys(
+      REQUEST_CODE_FORMATS,
+    ) as RequestCodeFormat[]) {
+      const code = createRequestCode(format, input);
+      expect(code, format).toContain("text/plain");
+      expect(code, format).not.toContain("application/json");
+      expect(code.split("session=abc"), format).toHaveLength(2);
+      expect(code, format).not.toContain("stale=old");
+    }
   });
 
   it("passes content types the way each client expects", () => {
