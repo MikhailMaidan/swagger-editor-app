@@ -148,13 +148,15 @@ export function compileLinearRegExp(source: string): LinearRegExp {
 }
 
 /** Tests the whole text (`full`) or any part of it. `charge` is told how many
- * steps were taken after each character and may throw to stop the match. */
+ * steps are needed to start, then how many each character took, and may throw
+ * to stop the match. */
 export function testLinearRegExp(
   { program }: LinearRegExp,
   text: string,
   full: boolean,
   charge: (steps: number) => void,
 ): boolean {
+  charge(text.length + program.length);
   const chars = Array.from(text);
   const seen = new Int32Array(program.length).fill(-1);
   let current: number[] = [];

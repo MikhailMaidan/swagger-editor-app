@@ -234,6 +234,33 @@ describe("RFC 9535 JSONPath", () => {
     expect(matched).toBeGreaterThan(1000);
   });
 
+  it("counts re-reading a large value for every node as work", () => {
+    const text = "a".repeat(100_000);
+    const numbers = Array.from({ length: 5_000 }, (_, i) => i);
+    const map = () => Object.fromEntries(numbers.map((i) => [`k${i}`, i]));
+    const document = (count: number): JsonPathValue => ({
+      items: numbers.slice(0, count),
+      text,
+      longer: `${text}b`,
+      map: map(),
+      same: map(),
+    });
+    for (const [filter, matches] of [
+      ["length($.text) == 100000", true],
+      ["length($.map) == 5000", true],
+      ["$.text < $.longer", true],
+      ["$.map == $.same", true],
+      ["search($.text, 'a')", true],
+      ["match($.text, 'a')", false],
+    ] as const) {
+      const query = `$.items[?${filter}]`;
+      expect(values(query, document(2)), query).toHaveLength(matches ? 2 : 0);
+      expect(() => values(query, document(5_000)), query).toThrow(
+        expect.objectContaining({ code: "limit" }) as JsonPathError,
+      );
+    }
+  });
+
   it("bounds query length, nesting and evaluation work", () => {
     expect(() => parseJsonPath(`$${".a".repeat(3000)}`)).toThrow(
       expect.objectContaining({ code: "limit" }) as JsonPathError,

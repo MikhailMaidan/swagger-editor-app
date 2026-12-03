@@ -36,8 +36,8 @@ export class JsonPathError extends Error {
 export const MAX_JSONPATH_LENGTH = 4096;
 const MAX_NESTING = 64;
 const MAX_WORK = 2_000_000;
-/** A regular expression step is far cheaper than visiting a node. */
-const REGEXP_STEPS_PER_WORK = 20;
+/** Scanning a character or comparing a value is far cheaper than a visit. */
+const STEPS_PER_WORK = 20;
 const MAX_SAFE = 2 ** 53 - 1;
 
 type Selector =
@@ -619,56 +619,67 @@ function run(
   return nodes;
 }
 
-function deepEqual(a: JsonPathValue, b: JsonPathValue): boolean {
+function deepEqual(
+  a: JsonPathValue,
+  b: JsonPathValue,
+  budget: Budget,
+): boolean {
+  spend(budget, 1 / STEPS_PER_WORK);
   if (a === b) return true;
   if (Array.isArray(a) && Array.isArray(b))
-    return a.length === b.length && a.every((v, i) => deepEqual(v, b[i]));
+    return (
+      a.length === b.length && a.every((v, i) => deepEqual(v, b[i], budget))
+    );
   if (isObject(a) && isObject(b)) {
     const keys = Object.keys(a);
+    const otherKeys = Object.keys(b);
+    spend(budget, keys.length + otherKeys.length);
     return (
-      keys.length === Object.keys(b).length &&
-      keys.every((k) => Object.hasOwn(b, k) && deepEqual(a[k], b[k]))
+      keys.length === otherKeys.length &&
+      keys.every((k) => Object.hasOwn(b, k) && deepEqual(a[k], b[k], budget))
     );
   }
   return false;
 }
 
 /** Strings order by Unicode scalar values, not UTF-16 code units. */
-function compareCodePoints(a: string, b: string) {
-  const left = Array.from(a);
-  const right = Array.from(b);
-  for (let i = 0; i < Math.min(left.length, right.length); i++) {
-    const diff = left[i].codePointAt(0)! - right[i].codePointAt(0)!;
-    if (diff) return diff;
+function compareCodePoints(a: string, b: string, budget: Budget) {
+  let i = 0;
+  let diff = 0;
+  while (!diff && i < a.length && i < b.length) {
+    const code = a.codePointAt(i)!;
+    diff = code - b.codePointAt(i)!;
+    i += code > 0xffff ? 2 : 1;
   }
-  return left.length - right.length;
+  spend(budget, i / STEPS_PER_WORK);
+  return diff || a.length - b.length;
 }
 
-function equal(a: Maybe, b: Maybe) {
+function equal(a: Maybe, b: Maybe, budget: Budget) {
   if (a === NOTHING || b === NOTHING) return a === b;
-  return deepEqual(a, b);
+  return deepEqual(a, b, budget);
 }
-function less(a: Maybe, b: Maybe) {
+function less(a: Maybe, b: Maybe, budget: Budget) {
   if (typeof a === "number" && typeof b === "number") return a < b;
   if (typeof a === "string" && typeof b === "string")
-    return compareCodePoints(a, b) < 0;
+    return compareCodePoints(a, b, budget) < 0;
   return false;
 }
 
-function compare(op: CompareOp, a: Maybe, b: Maybe) {
+function compare(op: CompareOp, a: Maybe, b: Maybe, budget: Budget) {
   switch (op) {
     case "==":
-      return equal(a, b);
+      return equal(a, b, budget);
     case "!=":
-      return !equal(a, b);
+      return !equal(a, b, budget);
     case "<":
-      return less(a, b);
+      return less(a, b, budget);
     case "<=":
-      return less(a, b) || equal(a, b);
+      return less(a, b, budget) || equal(a, b, budget);
     case ">":
-      return less(b, a);
+      return less(b, a, budget);
     case ">=":
-      return less(b, a) || equal(a, b);
+      return less(b, a, budget) || equal(a, b, budget);
   }
 }
 
@@ -704,10 +715,15 @@ function callFunction(
   switch (expr.name) {
     case "length": {
       const v = valueOf(expr.args[0], current, root, budget);
-      if (typeof v === "string") return Array.from(v).length;
+      if (typeof v === "string") {
+        spend(budget, v.length / STEPS_PER_WORK);
+        return Array.from(v).length;
+      }
       if (Array.isArray(v)) return v.length;
-      if (v !== NOTHING && isObject(v)) return Object.keys(v).length;
-      return NOTHING;
+      if (v === NOTHING || !isObject(v)) return NOTHING;
+      const size = Object.keys(v).length;
+      spend(budget, size);
+      return size;
     }
     case "count":
       return nodes(expr.args[0]).length;
@@ -724,7 +740,7 @@ function callFunction(
       return (
         regex !== null &&
         testLinearRegExp(regex, text, expr.name === "match", (steps) =>
-          spend(budget, steps / REGEXP_STEPS_PER_WORK),
+          spend(budget, steps / STEPS_PER_WORK),
         )
       );
     }
@@ -757,6 +773,7 @@ function logical(
         expr.op,
         valueOf(expr.left, current, root, budget),
         valueOf(expr.right, current, root, budget),
+        budget,
       );
     case "query":
       return run(expr.query, current, root, budget).length > 0;
