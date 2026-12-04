@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import YAML from "yaml";
-import { readTransformSource, type JsonValue } from "./api-transform";
+import {
+  readTransformSource,
+  serializeTransformation,
+  type JsonValue,
+} from "./api-transform";
+import { parseOpenApiSchema } from "./openapi";
 import {
   EXAMPLE_OVERLAY,
   OverlayError,
@@ -183,6 +188,25 @@ describe("OpenAPI Overlay application", () => {
       "copyVersion",
       0,
     );
+  });
+
+  it("keeps unquoted versions exactly as written", () => {
+    for (const version of ["1.10", "2.0", "1.2.3", '"1.10"']) {
+      const text = `openapi: 3.1.0\ninfo:\n  title: Shop\n  version: ${version}\npaths: {}\n`;
+      const written = version.replaceAll('"', "");
+      const parsed = parseOpenApiSchema(text);
+      expect(parsed.ok && parsed.value.version).toBe(written);
+      // The overlay changes something else; its own version is unquoted too.
+      const patch = parseOverlay(
+        "overlay: 1.1.0\ninfo: {title: T, version: 3.0}\nactions: [{target: $.info, update: {x-a: 1}}]",
+      );
+      expect(patch.infoVersion).toBe("3.0");
+      const result = serializeTransformation(
+        applyOverlay(readTransformSource(text), patch),
+        "yaml",
+      );
+      expect(YAML.parse(result).info.version).toBe(written);
+    }
   });
 
   it("reads flow-style YAML overlays that look like JSON", () => {

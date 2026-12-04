@@ -1,6 +1,7 @@
 import YAML from "yaml";
 import { parseOpenApiSchema, type SchemaFormat } from "./openapi";
 import { getByteSize } from "./text-encoding";
+import { keepVersionText } from "./yaml-version";
 
 export const MAX_TRANSFORM_BYTES = 2 * 1024 * 1024;
 export const MAX_TRANSFORM_STEPS = 100;
@@ -317,6 +318,7 @@ export function readTransformSource(text: string): TransformSource {
       const parsed = YAML.parseDocument(text, { uniqueKeys: true });
       if (parsed.errors.length || parsed.warnings.length)
         throw new TransformError("source");
+      keepVersionText(parsed);
       document = cloneJson(parsed.toJS({ maxAliasCount: 50 }));
     }
   } catch (error) {

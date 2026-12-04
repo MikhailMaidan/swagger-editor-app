@@ -1,4 +1,5 @@
 import YAML, { YAMLParseError } from "yaml";
+import { keepVersionText } from "./yaml-version";
 import { buildCookieHeaderValue, buildRequestUrl } from "./request-url";
 import { getTextOffset, getTextPosition } from "./text-position";
 
@@ -1052,7 +1053,18 @@ export function detectSchemaFormat(schemaText: string): SchemaFormat {
 }
 
 export function parseSchemaText(schemaText: string, format: SchemaFormat) {
-  return format === "json" ? JSON.parse(schemaText) : YAML.parse(schemaText);
+  if (format === "json") {
+    return JSON.parse(schemaText);
+  }
+
+  const document = YAML.parseDocument(schemaText);
+
+  if (document.errors.length > 0) {
+    throw document.errors[0];
+  }
+
+  keepVersionText(document);
+  return document.toJS();
 }
 
 export function extractEndpoints(schema: Record<string, unknown>) {
@@ -1249,7 +1261,10 @@ export function parseOpenApiSchema(schemaText: string): OpenApiParseResult {
         serverUrl,
         serverUrls,
         title: readString(info.title, "Untitled API"),
-        version: readString(info.version, "0.0.0"),
+        version:
+          typeof info.version === "number"
+            ? String(info.version)
+            : readString(info.version, "0.0.0"),
       },
     };
   } catch (error) {

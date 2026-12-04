@@ -24,6 +24,7 @@ import {
 } from "./jsonpath";
 import { parseOpenApiSchema, type SchemaFormat } from "./openapi";
 import { getByteSize } from "./text-encoding";
+import { keepVersionText } from "./yaml-version";
 
 export const MAX_OVERLAY_ACTIONS = 500;
 export const MAX_REPORTED_PATHS = 25;
@@ -138,6 +139,7 @@ function readStructuredText(text: string): unknown {
     const parsed = YAML.parseDocument(text, { uniqueKeys: true });
     if (parsed.errors.length || parsed.warnings.length)
       throw new OverlayError("parse");
+    keepVersionText(parsed);
     return cloneJson(parsed.toJS({ maxAliasCount: 50 }));
   } catch (error) {
     if (error instanceof OverlayError) throw error;

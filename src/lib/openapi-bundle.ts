@@ -1,4 +1,5 @@
 import YAML from "yaml";
+import { keepVersionText } from "./yaml-version";
 import { getByteSize } from "./text-encoding";
 import type { SchemaFormat } from "./openapi";
 
@@ -192,6 +193,7 @@ function parseFile(file: BundleFile): Json {
   try {
     const doc = YAML.parseDocument(file.text, { uniqueKeys: true });
     if (doc.errors.length || doc.warnings.length) throw new Error();
+    keepVersionText(doc);
     const value: unknown = doc.toJS({ maxAliasCount: 100 });
     const ancestors = new Set<object>();
     let nodes = 0;
