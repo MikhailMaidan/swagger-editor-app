@@ -70,10 +70,11 @@ const rootSchema = {
   },
 };
 
-function renderPanel() {
+function renderPanel(getSchemaText?: () => string) {
   render(
     <CodeSamplesPanel
       allEndpoints={[listPets, createPet]}
+      getSchemaText={getSchemaText}
       rootSchema={rootSchema}
       schemaFormat="yaml"
       schemaTitle="Pet Store"
@@ -265,6 +266,35 @@ describe("CodeSamplesPanel", () => {
     expect(
       panel.getByText("1 endpoints × 15 languages = 15 samples"),
     ).toBeVisible();
+  });
+
+  it("keeps the editor's YAML comments in the downloaded spec", async () => {
+    const download = vi
+      .spyOn(downloads, "downloadTextFile")
+      .mockReturnValue(true);
+    const text = [
+      "# Owned by the pets team.",
+      "info: { title: Pets, version: 1.0.0 }",
+      "openapi: 3.0.3",
+      "paths:",
+      "  /pets:",
+      "    get: { responses: {} } # listing",
+      "    post: { responses: {} }",
+      "",
+    ].join("\n");
+    const user = userEvent.setup();
+    const panel = renderPanel(() => text);
+
+    await user.click(
+      panel.getByRole("button", { name: "Download spec with x-codeSamples" }),
+    );
+
+    const [spec] = download.mock.calls[0];
+    expect(spec).toContain("# Owned by the pets team.");
+    expect(spec).toContain("# listing");
+    expect(
+      YAML.parse(spec).paths["/pets"].post["x-codeSamples"],
+    ).not.toHaveLength(0);
   });
 
   it("copies and downloads Markdown guides and specs with x-codeSamples", async () => {

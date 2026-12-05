@@ -4024,6 +4024,7 @@ export function SwaggerWorkspace({
           >
             <CodeSamplesPanel
               allEndpoints={endpoints}
+              getSchemaText={toolHandlers.getSchemaText}
               rootSchema={parseResult.value.schema}
               schemaFormat={parseResult.value.format}
               schemaTitle={parseResult.value.title}

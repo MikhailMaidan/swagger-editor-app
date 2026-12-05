@@ -46,6 +46,7 @@ function getEndpointKey(endpoint: EndpointSummary) {
 // complete sample set is only generated when an export action runs.
 export const CodeSamplesPanel = memo(function CodeSamplesPanel({
   allEndpoints,
+  getSchemaText,
   rootSchema,
   schemaFormat,
   schemaTitle,
@@ -54,6 +55,8 @@ export const CodeSamplesPanel = memo(function CodeSamplesPanel({
   visibleEndpoints,
 }: {
   allEndpoints: EndpointSummary[];
+  /** The editor's text, so a downloaded YAML spec keeps its comments. */
+  getSchemaText?: () => string;
   rootSchema: Record<string, unknown>;
   schemaFormat: SchemaFormat;
   schemaTitle: string;
@@ -165,7 +168,7 @@ export const CodeSamplesPanel = memo(function CodeSamplesPanel({
     );
     const file = getCodeSamplesFile(schemaTitle, "spec", schemaFormat);
     const downloaded = downloadTextFile(
-      serializeUpgradedDocument(document, schemaFormat),
+      serializeUpgradedDocument(document, schemaFormat, getSchemaText?.()),
       file.fileName,
       file.contentType,
     );
