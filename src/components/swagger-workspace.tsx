@@ -1031,6 +1031,7 @@ export function SwaggerWorkspace({
     const formattedSchema = formatOpenApiSchema(
       currentParseResult.value.schema,
       outputFormat,
+      schemaText,
     );
 
     if (formattedSchema === schemaText) {

@@ -1207,4 +1207,51 @@ Content-Type: application/json
       }),
     ).toEqual([]);
   });
+
+  describe("formatting YAML", () => {
+    it("keeps comments, quoting and anchors while laying the document out", () => {
+      const text = [
+        "# Owned by the pets team.",
+        "openapi: 3.0.3",
+        "info:   {title: Pets, version: '1.0'}   # inline",
+        "paths:",
+        "    /pets:",
+        "        get: &list",
+        "            summary: 'List pets'   # quoted on purpose",
+        "            responses: {'200': {description: OK}}",
+        "    /animals: {get: *list}",
+        "",
+      ].join("\n");
+      const result = parseOpenApiSchema(text);
+      if (!result.ok) throw new Error("fixture");
+
+      expect(formatOpenApiSchema(result.value.schema, "yaml", text)).toBe(
+        [
+          "# Owned by the pets team.",
+          "openapi: 3.0.3",
+          // A comment after a one-line collection moves below its block.
+          "info:",
+          "  title: Pets",
+          "  version: '1.0'",
+          "  # inline",
+          "paths:",
+          "  /pets:",
+          "    get: &list",
+          "      summary: 'List pets' # quoted on purpose",
+          "      responses:",
+          "        '200':",
+          "          description: OK",
+          "  /animals:",
+          "    get: *list",
+          "",
+        ].join("\n"),
+      );
+      // Switching to JSON, or formatting JSON, works as before.
+      const json = formatOpenApiSchema(result.value.schema, "json", text);
+      expect(JSON.parse(json)).toEqual(result.value.schema);
+      expect(formatOpenApiSchema(result.value.schema, "yaml", json)).toBe(
+        formatOpenApiSchema(result.value.schema, "yaml"),
+      );
+    });
+  });
 });

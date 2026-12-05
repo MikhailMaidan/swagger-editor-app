@@ -1280,11 +1280,41 @@ export function parseOpenApiSchema(schemaText: string): OpenApiParseResult {
   }
 }
 
+/** Lays out YAML the way YAML.stringify would (block collections, two-space
+ * indentation) but from the document itself, so comments, quoting and
+ * anchors survive. Returns null if the result would not read back the same. */
+function formatYamlText(sourceText: string) {
+  if (/^\s*[{[]/.test(sourceText.replace(/^\uFEFF/, ""))) return null;
+  const document = YAML.parseDocument(sourceText);
+  if (document.errors.length > 0) return null;
+  YAML.visit(document, {
+    Map: (_, node) => {
+      node.flow = false;
+    },
+    Seq: (_, node) => {
+      node.flow = false;
+    },
+  });
+  const text = document.toString();
+  const reread = YAML.parseDocument(text);
+  return reread.errors.length === 0 &&
+    JSON.stringify(reread.toJS()) === JSON.stringify(document.toJS())
+    ? text
+    : null;
+}
+
+/** With the editor's YAML as sourceText, formatting keeps its comments. */
 export function formatOpenApiSchema(
   schema: Record<string, unknown>,
   format: SchemaFormat,
+  sourceText?: string,
 ) {
-  return format === "json"
-    ? JSON.stringify(schema, null, 2)
-    : YAML.stringify(schema);
+  if (format === "json") {
+    return JSON.stringify(schema, null, 2);
+  }
+
+  return (
+    (sourceText === undefined ? null : formatYamlText(sourceText)) ??
+    YAML.stringify(schema)
+  );
 }
