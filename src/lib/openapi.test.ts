@@ -1254,4 +1254,29 @@ Content-Type: application/json
       );
     });
   });
+
+  describe("formatting JSON", () => {
+    it("re-indents without changing any number or string", () => {
+      const text =
+        '{"openapi":"3.0.3","info":{"title":"Caf\\u00e9","version":"1"},"paths":{"/orders":{"get":{"responses":{"200":{"description":"OK","content":{"application/json":{"example":{"id":9007199254740993,"price":19.90,"note":"a, b: {c}","tags":[ ],"meta":{}}}}}}}}}}';
+      const result = parseOpenApiSchema(text);
+      if (!result.ok) throw new Error("fixture");
+      const formatted = formatOpenApiSchema(result.value.schema, "json", text);
+
+      expect(formatted).toContain('"id": 9007199254740993,');
+      expect(formatted).toContain('"price": 19.90,');
+      expect(formatted).toContain('"title": "Caf\\u00e9"');
+      expect(formatted).toContain('"note": "a, b: {c}"');
+      // Otherwise the layout is exactly JSON.stringify's.
+      const plain = text
+        .replace("9007199254740993", "1")
+        .replace("19.90", "2")
+        .replace("\\u00e9", "e");
+      const parsed = parseOpenApiSchema(plain);
+      if (!parsed.ok) throw new Error("fixture");
+      expect(formatOpenApiSchema(parsed.value.schema, "json", plain)).toBe(
+        JSON.stringify(parsed.value.schema, null, 2),
+      );
+    });
+  });
 });

@@ -1283,6 +1283,19 @@ export function parseOpenApiSchema(schemaText: string): OpenApiParseResult {
 /** Lays out YAML the way YAML.stringify would (block collections, two-space
  * indentation) but from the document itself, so comments, quoting and
  * anchors survive. Returns null if the result would not read back the same. */
+function isJsonText(sourceText: string) {
+  if (detectSchemaFormat(sourceText.replace(/^\uFEFF/, "")) !== "json") {
+    return false;
+  }
+
+  try {
+    JSON.parse(sourceText.replace(/^\uFEFF/, ""));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function formatYamlText(sourceText: string) {
   if (/^\s*[{[]/.test(sourceText.replace(/^\uFEFF/, ""))) return null;
   const document = YAML.parseDocument(sourceText);
@@ -1303,14 +1316,61 @@ function formatYamlText(sourceText: string) {
     : null;
 }
 
-/** With the editor's YAML as sourceText, formatting keeps its comments. */
+/** Re-indents JSON text like JSON.stringify(value, null, 2), but copies every
+ * number and string exactly as written: parsing first would round integers
+ * beyond 2^53 (such as 64-bit IDs) and rewrite 19.90 as 19.9. The text must
+ * already be valid JSON. */
+function formatJsonText(sourceText: string) {
+  const text = sourceText.replace(/^\uFEFF/, "");
+  let output = "";
+  let depth = 0;
+  const newline = () => "\n" + "  ".repeat(depth);
+
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+
+    if (c === '"') {
+      let end = i + 1;
+      while (text[end] !== '"') end += text[end] === "\\" ? 2 : 1;
+      output += text.slice(i, end + 1);
+      i = end;
+    } else if (c === "{" || c === "[") {
+      const close = c === "{" ? "}" : "]";
+      let next = i + 1;
+      while (/\s/.test(text[next])) next++;
+      if (text[next] === close) {
+        output += c + close;
+        i = next;
+      } else {
+        depth++;
+        output += c + newline();
+      }
+    } else if (c === "}" || c === "]") {
+      depth--;
+      output += newline() + c;
+    } else if (c === ",") {
+      output += "," + newline();
+    } else if (c === ":") {
+      output += ": ";
+    } else if (!/\s/.test(c)) {
+      output += c;
+    }
+  }
+
+  return output;
+}
+
+/** With the editor's text as sourceText, formatting keeps YAML comments and
+ * every number exactly as written in JSON. */
 export function formatOpenApiSchema(
   schema: Record<string, unknown>,
   format: SchemaFormat,
   sourceText?: string,
 ) {
   if (format === "json") {
-    return JSON.stringify(schema, null, 2);
+    return sourceText !== undefined && isJsonText(sourceText)
+      ? formatJsonText(sourceText)
+      : JSON.stringify(schema, null, 2);
   }
 
   return (
