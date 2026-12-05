@@ -1,6 +1,7 @@
 import YAML from "yaml";
 import { toJsonPointer } from "./example-validation";
 import { extractEndpoints, type SchemaFormat } from "./openapi";
+import { patchYamlText } from "./api-transform";
 
 export type OpenApiUpgradeSource = "openapi-3.0" | "swagger-2.0";
 export type OpenApiUpgradeTarget = "3.0.3" | "3.1.0";
@@ -1340,13 +1341,18 @@ export function upgradeOpenApiDocument(
   };
 }
 
+/** With the source YAML, untouched parts keep their comments and layout. */
 export function serializeUpgradedDocument(
   document: Record<string, unknown>,
   format: SchemaFormat,
+  sourceText?: string,
 ) {
   return format === "json"
     ? `${JSON.stringify(document, null, 2)}\n`
-    : YAML.stringify(document, { aliasDuplicateObjects: false });
+    : ((sourceText === undefined
+        ? null
+        : patchYamlText(sourceText, document)) ??
+        YAML.stringify(document, { aliasDuplicateObjects: false }));
 }
 
 export function compareUpgradeEndpoints(

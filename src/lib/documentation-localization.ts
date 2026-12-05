@@ -1,6 +1,7 @@
 import YAML from "yaml";
 import {
   escapeTransformPointer,
+  patchYamlText,
   parseTransformPointer,
   readTransformSource,
   TransformError,
@@ -585,14 +586,19 @@ export function createLocalizedDocumentation(
     ready: policy === "fallback" || translated === source.entries.length,
   };
 }
+/** With the source YAML, untouched parts keep their comments and layout. */
 export function serializeLocalizedDocumentation(
   result: LocalizedDocumentation,
   format: SchemaFormat,
+  sourceText?: string,
 ): string {
   if (!result.ready) throw new LocalizationError("result");
   let text =
     format === "yaml"
-      ? YAML.stringify(result.document, { lineWidth: 0 })
+      ? ((sourceText === undefined
+          ? null
+          : patchYamlText(sourceText, result.document)) ??
+        YAML.stringify(result.document, { lineWidth: 0 }))
       : JSON.stringify(result.document, null, 2);
   if (format === "json" && getByteSize(text) > MAX_LOCALIZATION_SOURCE_BYTES)
     text = JSON.stringify(result.document);

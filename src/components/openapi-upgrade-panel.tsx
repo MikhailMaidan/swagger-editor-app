@@ -103,7 +103,11 @@ export const OpenApiUpgradePanel = memo(function OpenApiUpgradePanel({
     }
 
     const result = upgradeOpenApiDocument(rootSchema, target);
-    const text = serializeUpgradedDocument(result.document, outputFormat);
+    const text = serializeUpgradedDocument(
+      result.document,
+      outputFormat,
+      getSchemaText(),
+    );
 
     return {
       isParseable: parseOpenApiSchema(text).ok,
@@ -111,7 +115,8 @@ export const OpenApiUpgradePanel = memo(function OpenApiUpgradePanel({
       result,
       text,
     };
-  }, [isPreviewOpen, outputFormat, rootSchema, target]);
+    // rootSchema changes whenever the editor text does.
+  }, [getSchemaText, isPreviewOpen, outputFormat, rootSchema, target]);
   const sourceLabel = t(upgradeSourceKeys[source]);
   const changeTotal =
     preview?.result.changes.reduce(

@@ -362,6 +362,39 @@ describe("OpenAPI upgrade assistant", () => {
     );
   });
 
+  it("keeps the source YAML's comments when writing the upgrade", () => {
+    const text = [
+      "# Owned by the pets team.",
+      "openapi: 3.0.3",
+      "info:",
+      "  title: Pets # public name",
+      "  version: 1.10",
+      "paths: {}",
+      "components:",
+      "  schemas:",
+      "    Pet:",
+      "      type: string",
+      "      nullable: true # may be cleared",
+      "",
+    ].join("\n");
+    const parsed = parseOpenApiSchema(text);
+    if (!parsed.ok) throw new Error("fixture");
+    const { document } = upgradeOpenApiDocument(parsed.value.schema, "3.1.0");
+    const yaml = serializeUpgradedDocument(document, "yaml", text);
+    expect(yaml).toContain("# Owned by the pets team.\nopenapi: 3.1.0\n");
+    expect(yaml).toContain("  title: Pets # public name\n  version: 1.10\n");
+    expect(YAML.parse(yaml).components).toEqual(document.components);
+    // Without the source text, or with JSON source, it is written afresh.
+    expect(serializeUpgradedDocument(document, "yaml")).not.toContain("#");
+    expect(
+      serializeUpgradedDocument(
+        document,
+        "yaml",
+        JSON.stringify(parsed.value.schema),
+      ),
+    ).not.toContain("#");
+  });
+
   it("upgrades OpenAPI 3.0 schemas to 3.1 JSON Schema semantics", () => {
     const { changes, document, warnings } = upgradeOpenApiDocument(
       {

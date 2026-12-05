@@ -281,10 +281,11 @@ export const DocumentationLocalizationPanel = memo(
       if (!source || !catalog) return;
       try {
         const result = createLocalizedDocumentation(source, catalog, policy);
+        const editor = getSchemaText();
         const text = result.ready
-          ? serializeLocalizedDocumentation(result, format)
+          ? serializeLocalizedDocumentation(result, format, editor)
           : null;
-        setPreview({ result, text, editor: getSchemaText() });
+        setPreview({ result, text, editor });
         setFeedback({
           key: result.ready ? "localeStudio.ready" : "localeStudio.blocked",
           error: !result.ready,

@@ -414,6 +414,26 @@ describe("documentation inventory", () => {
     expect(output).toContain("{$request.body#/url}");
     expect(output).toContain('"description": "Payload"');
   });
+  it("keeps the source YAML's comments when writing translations", () => {
+    const text = [
+      "openapi: 3.1.0",
+      "info:",
+      "  title: Shop # product name",
+      "  description: Sells things",
+      "  version: '1'",
+      "paths: {}",
+      "",
+    ].join("\n");
+    const source = readDocumentationSource(text);
+    const output = serializeLocalizedDocumentation(
+      createLocalizedDocumentation(source, catalogOf(source)),
+      "yaml",
+      text,
+    );
+    expect(output).toContain("  title: FR Shop # product name\n");
+    expect(output).toContain("  description: FR Sells things\n");
+  });
+
   it("ignores empty annotations and external reference contents", () => {
     const source = sourceOf({
       openapi: "3.1.0",

@@ -406,11 +406,25 @@ function readYamlValue(text: string): JsonValue | undefined {
   return cloneJson(document.toJS({ maxAliasCount: 50 }));
 }
 
-/** Applies the change to the source YAML document instead of writing a new
- * one, so comments, quoting, folding and key order of everything that did not
- * change stay as the author wrote them. Returns null if the patched text does
- * not read back as the intended result (for example around anchors or merge
- * keys), so the caller can write the document afresh. */
+/** Writes `after` by changing the YAML text `source` in place instead of
+ * writing a new document, so comments, quoting, folding and key order of
+ * everything that did not change stay as the author wrote them. Returns null
+ * when that is not possible: the source is JSON, is too large to compare, or
+ * the patched text would not read back as `after` (for example around
+ * anchors or merge keys). The caller then writes the document afresh. */
+export function patchYamlText(source: string, after: unknown): string | null {
+  if (/^\s*[{[]/.test(source.replace(/^\uFEFF/, ""))) return null;
+  try {
+    const before = readYamlValue(source);
+    const target = cloneJson(after);
+    return before === undefined
+      ? null
+      : patchYamlSource(source, before, target);
+  } catch {
+    return null;
+  }
+}
+
 function patchYamlSource(source: string, before: JsonValue, after: JsonValue) {
   const document = YAML.parseDocument(source, { uniqueKeys: true });
   if (document.errors.length) return null;
@@ -464,11 +478,7 @@ export function serializeTransformation(
     format === "json"
       ? JSON.stringify(preview.document, null, 2) + "\n"
       : ((preview.source.format === "yaml"
-          ? patchYamlSource(
-              preview.source.text,
-              preview.source.document,
-              preview.document,
-            )
+          ? patchYamlText(preview.source.text, preview.document)
           : null) ??
         YAML.stringify(preview.document, { aliasDuplicateObjects: false }));
   // Indentation may expand a valid input, but output is still explicitly bounded.
