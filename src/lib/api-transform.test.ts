@@ -456,4 +456,62 @@ describe("OpenAPI transformation previews", () => {
       truncated: false,
     });
   });
+
+  it("changes YAML in place, keeping comments, quoting and layout", () => {
+    const text = [
+      "# Owned by the payments team.",
+      "openapi: 3.0.3",
+      "info:",
+      "  title: Shop # shown in the portal",
+      "  version: 1.10",
+      "  x-draft: true # remove before release",
+      "paths:",
+      "  /items:",
+      "    get:",
+      "      summary: 'List items' # quoted on purpose",
+      '      responses: { "200": { description: OK } }',
+      "",
+    ].join("\n");
+    const preview = previewTransformation(readTransformSource(text), [
+      { op: "replace", path: "/paths/~1items/get/summary", value: "All items" },
+      { op: "add", path: "/paths/~1items/get/tags", value: ["shop"] },
+      { op: "remove", path: "/info/x-draft" },
+    ]);
+    expect(serializeTransformation(preview, "yaml")).toBe(
+      [
+        "# Owned by the payments team.",
+        "openapi: 3.0.3",
+        "info:",
+        "  title: Shop # shown in the portal",
+        "  version: 1.10",
+        "paths:",
+        "  /items:",
+        "    get:",
+        "      summary: 'All items' # quoted on purpose",
+        '      responses: { "200": { description: OK } }',
+        "      tags:",
+        "        - shop",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  it("writes YAML afresh when an in-place change would not read back the same", () => {
+    // The shared map is changed through one alias only, which an in-place
+    // edit of the anchored node could not express.
+    const text = [
+      "openapi: 3.0.3",
+      "info: { title: Shop, version: '1' }",
+      "paths:",
+      "  /a: { get: &op { responses: { '200': { description: OK } } } }",
+      "  /b: { get: *op }",
+      "",
+    ].join("\n");
+    const preview = previewTransformation(readTransformSource(text), [
+      { op: "add", path: "/paths/~1b/get/summary", value: "Only b" },
+    ]);
+    const output = YAML.parse(serializeTransformation(preview, "yaml"));
+    expect(output).toEqual(preview.document);
+    expect(output.paths["/a"].get.summary).toBeUndefined();
+  });
 });

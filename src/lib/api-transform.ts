@@ -1,4 +1,4 @@
-import YAML from "yaml";
+import YAML, { isMap, isScalar, isSeq, type Node as YamlNode } from "yaml";
 import { parseOpenApiSchema, type SchemaFormat } from "./openapi";
 import { getByteSize } from "./text-encoding";
 import { keepVersionText } from "./yaml-version";
@@ -399,6 +399,63 @@ export function previewTransformation(
     ...describeTransformChanges(source.document, document),
   };
 }
+function readYamlValue(text: string): JsonValue | undefined {
+  const document = YAML.parseDocument(text, { uniqueKeys: true });
+  if (document.errors.length) return undefined;
+  keepVersionText(document);
+  return cloneJson(document.toJS({ maxAliasCount: 50 }));
+}
+
+/** Applies the change to the source YAML document instead of writing a new
+ * one, so comments, quoting, folding and key order of everything that did not
+ * change stay as the author wrote them. Returns null if the patched text does
+ * not read back as the intended result (for example around anchors or merge
+ * keys), so the caller can write the document afresh. */
+function patchYamlSource(source: string, before: JsonValue, after: JsonValue) {
+  const document = YAML.parseDocument(source, { uniqueKeys: true });
+  if (document.errors.length) return null;
+  const sync = (node: unknown, left: JsonValue, right: JsonValue): YamlNode => {
+    if (equalJson(left, right)) return node as YamlNode;
+    if (isMap(node) && record(left) && record(right)) {
+      for (const key of Object.keys(left))
+        if (!Object.hasOwn(right, key)) node.delete(key);
+      for (const key of Object.keys(right)) {
+        const next = right[key] as JsonValue;
+        node.set(
+          key,
+          Object.hasOwn(left, key)
+            ? sync(node.get(key, true), left[key] as JsonValue, next)
+            : document.createNode(next),
+        );
+      }
+      return node;
+    }
+    if (isSeq(node) && Array.isArray(left) && Array.isArray(right)) {
+      for (let i = left.length - 1; i >= right.length; i--) node.delete(i);
+      right.forEach((next, i) =>
+        i < left.length
+          ? node.set(i, sync(node.get(i, true), left[i], next))
+          : node.add(document.createNode(next)),
+      );
+      return node;
+    }
+    // Keep the value's comment and quoting when only the value changes.
+    if (isScalar(node) && (right === null || typeof right !== "object")) {
+      node.value = right;
+      return node;
+    }
+    return document.createNode(right) as YamlNode;
+  };
+  document.contents = sync(
+    document.contents,
+    before,
+    after,
+  ) as typeof document.contents;
+  const text = document.toString({ lineWidth: 0 });
+  const reread = readYamlValue(text);
+  return reread !== undefined && equalJson(reread, after) ? text : null;
+}
+
 export function serializeTransformation(
   preview: TransformPreview,
   format: SchemaFormat,
@@ -406,7 +463,14 @@ export function serializeTransformation(
   const text =
     format === "json"
       ? JSON.stringify(preview.document, null, 2) + "\n"
-      : YAML.stringify(preview.document, { aliasDuplicateObjects: false });
+      : ((preview.source.format === "yaml"
+          ? patchYamlSource(
+              preview.source.text,
+              preview.source.document,
+              preview.document,
+            )
+          : null) ??
+        YAML.stringify(preview.document, { aliasDuplicateObjects: false }));
   // Indentation may expand a valid input, but output is still explicitly bounded.
   if (getByteSize(text) > MAX_TRANSFORM_BYTES * 4)
     throw new TransformError("limit");

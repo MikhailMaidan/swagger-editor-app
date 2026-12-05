@@ -205,7 +205,8 @@ describe("OpenAPI Overlay application", () => {
         applyOverlay(readTransformSource(text), patch),
         "yaml",
       );
-      expect(YAML.parse(result).info.version).toBe(written);
+      const reread = parseOpenApiSchema(result);
+      expect(reread.ok && reread.value.version).toBe(written);
     }
   });
 
