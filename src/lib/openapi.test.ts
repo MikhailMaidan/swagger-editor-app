@@ -1,3 +1,4 @@
+import YAML from "yaml";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import {
@@ -1249,9 +1250,10 @@ Content-Type: application/json
       // Switching to JSON, or formatting JSON, works as before.
       const json = formatOpenApiSchema(result.value.schema, "json", text);
       expect(JSON.parse(json)).toEqual(result.value.schema);
-      expect(formatOpenApiSchema(result.value.schema, "yaml", json)).toBe(
-        formatOpenApiSchema(result.value.schema, "yaml"),
-      );
+      // JSON has no anchors, so converting back writes repeated parts out.
+      const back = formatOpenApiSchema(result.value.schema, "yaml", json);
+      expect(back).not.toContain("*");
+      expect(YAML.parse(back)).toEqual(result.value.schema);
     });
   });
 
@@ -1277,6 +1279,66 @@ Content-Type: application/json
       expect(formatOpenApiSchema(parsed.value.schema, "json", plain)).toBe(
         JSON.stringify(parsed.value.schema, null, 2),
       );
+    });
+  });
+
+  describe("switching between YAML and JSON", () => {
+    it("keeps large integers and decimals exactly", () => {
+      const yaml = [
+        "openapi: 3.0.3",
+        "info: { title: Shop, version: 1.10 }",
+        "paths: {}",
+        "x-example: { id: 9007199254740993, price: 19.90, count: 3, code: '007' }",
+        "",
+      ].join("\n");
+      const fromYaml = parseOpenApiSchema(yaml);
+      if (!fromYaml.ok) throw new Error("fixture");
+      const json = formatOpenApiSchema(fromYaml.value.schema, "json", yaml);
+      expect(json).toContain('"id": 9007199254740993,');
+      expect(json).toContain('"price": 19.90,');
+      expect(json).toContain('"code": "007"');
+      expect(json).toContain('"version": "1.10"');
+
+      const fromJson = parseOpenApiSchema(json);
+      if (!fromJson.ok) throw new Error("fixture");
+      const back = formatOpenApiSchema(fromJson.value.schema, "yaml", json);
+      expect(back).toContain("  id: 9007199254740993\n");
+      expect(back).toContain("  price: 19.90\n");
+      expect(back).toContain('  code: "007"\n');
+    });
+
+    it("matches the previous output for ordinary documents", () => {
+      let seed = 5;
+      const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+      const value = (depth: number): unknown => {
+        const kind = random();
+        if (depth > 3 || kind < 0.4)
+          return [1, -2.5, "200", "a: b", true, null, "é", "", "yes"][
+            Math.floor(random() * 9)
+          ];
+        if (kind < 0.7)
+          return Array.from({ length: Math.floor(random() * 4) }, () =>
+            value(depth + 1),
+          );
+        return Object.fromEntries(
+          Array.from({ length: Math.floor(random() * 4) }, (_, i) => [
+            `k${i}`,
+            value(depth + 1),
+          ]),
+        );
+      };
+      for (let round = 0; round < 300; round++) {
+        const doc = {
+          openapi: "3.1.0",
+          info: { title: "T", version: "1" },
+          paths: {},
+          "x-data": value(0),
+        };
+        const json = JSON.stringify(doc, null, 2);
+        const yaml = YAML.stringify(doc);
+        expect(formatOpenApiSchema(doc, "yaml", json)).toBe(yaml);
+        expect(formatOpenApiSchema(doc, "json", yaml)).toBe(json);
+      }
     });
   });
 });

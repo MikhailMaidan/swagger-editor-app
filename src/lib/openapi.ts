@@ -1360,21 +1360,96 @@ function formatJsonText(sourceText: string) {
   return output;
 }
 
+/** A number written into JSON output exactly as its source spelled it. */
+class SourceNumber {
+  constructor(readonly text: string) {}
+}
+
+/** JSON.stringify(value, null, 2), plus SourceNumber values. */
+function writeJson(value: unknown, depth = 0): string {
+  if (value instanceof SourceNumber) return value.text;
+  const inner = "\n" + "  ".repeat(depth + 1);
+  const close = "\n" + "  ".repeat(depth);
+  if (Array.isArray(value)) {
+    return value.length === 0
+      ? "[]"
+      : `[${inner}${value.map((item) => writeJson(item ?? null, depth + 1)).join(`,${inner}`)}${close}]`;
+  }
+  if (value !== null && typeof value === "object") {
+    const entries = Object.entries(value).filter(
+      ([, item]) => item !== undefined,
+    );
+    return entries.length === 0
+      ? "{}"
+      : `{${inner}${entries.map(([key, item]) => `${JSON.stringify(key)}: ${writeJson(item, depth + 1)}`).join(`,${inner}`)}${close}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+}
+
+const sameJson = (left: unknown, right: unknown) =>
+  JSON.stringify(left) === JSON.stringify(right);
+
+/** YAML to JSON, writing each number as the YAML spelled it, so integers
+ * beyond 2^53 (such as 64-bit IDs) are not rounded. */
+function yamlToJsonText(sourceText: string, schema: unknown) {
+  const document = YAML.parseDocument(sourceText);
+  if (document.errors.length > 0) return null;
+  keepVersionText(document);
+  YAML.visit(document, {
+    Scalar: (_, node) => {
+      if (
+        typeof node.value === "number" &&
+        node.source !== undefined &&
+        /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][-+]?\d+)?$/.test(node.source)
+      )
+        node.value = new SourceNumber(node.source);
+    },
+  });
+  const text = writeJson(document.toJS());
+  return sameJson(JSON.parse(text), schema) ? text : null;
+}
+
+/** JSON to YAML with integers read exactly, so none are rounded. */
+function jsonToYamlText(sourceText: string, schema: unknown) {
+  const document = YAML.parseDocument(sourceText.replace(/^\uFEFF/, ""), {
+    intAsBigInt: true,
+  });
+  if (document.errors.length > 0) return null;
+  YAML.visit(document, {
+    Map: (_, node) => {
+      node.flow = node.items.length === 0;
+    },
+    Seq: (_, node) => {
+      node.flow = node.items.length === 0;
+    },
+    Scalar: (_, node) => {
+      node.type = undefined;
+    },
+  });
+  const text = document.toString();
+  return sameJson(YAML.parse(text), schema) ? text : null;
+}
+
 /** With the editor's text as sourceText, formatting keeps YAML comments and
- * every number exactly as written in JSON. */
+ * every number exactly as written, also when switching between YAML and JSON. */
 export function formatOpenApiSchema(
   schema: Record<string, unknown>,
   format: SchemaFormat,
   sourceText?: string,
 ) {
+  const sourceIsJson = sourceText !== undefined && isJsonText(sourceText);
+
   if (format === "json") {
-    return sourceText !== undefined && isJsonText(sourceText)
+    if (sourceText === undefined) return JSON.stringify(schema, null, 2);
+    return sourceIsJson
       ? formatJsonText(sourceText)
-      : JSON.stringify(schema, null, 2);
+      : (yamlToJsonText(sourceText, schema) ?? JSON.stringify(schema, null, 2));
   }
 
+  if (sourceText === undefined) return YAML.stringify(schema);
   return (
-    (sourceText === undefined ? null : formatYamlText(sourceText)) ??
-    YAML.stringify(schema)
+    (sourceIsJson
+      ? jsonToYamlText(sourceText, schema)
+      : formatYamlText(sourceText)) ?? YAML.stringify(schema)
   );
 }
