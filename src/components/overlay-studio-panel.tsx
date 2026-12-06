@@ -98,8 +98,11 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
         key:
           error.code === "limit"
             ? "overlay.error.limit"
-            : "overlay.error.source",
+            : error.code === "precision"
+              ? "overlay.error.precision"
+              : "overlay.error.source",
         error: true,
+        detail: error.detail,
       });
     else setFeedback({ key: "overlay.error.structure", error: true });
   }

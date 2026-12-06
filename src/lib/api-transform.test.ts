@@ -306,7 +306,11 @@ describe("JSON Patch transformations", () => {
   it("bounds malformed, oversized, deeply nested and unsafe JSON values", () => {
     expectIssue(() => parseTransformValue("not json"), "json");
     expectIssue(() => parseTransformValue("1e999"), "json");
-    expectIssue(() => parseTransformValue("9007199254740992"), "json");
+    // Too large to be exact: refused with its own code and location.
+    expectIssue(() => parseTransformValue("9007199254740992"), "precision");
+    expect(() => parseTransformValue('{"a":[0,9007199254740993]}')).toThrow(
+      expect.objectContaining({ code: "precision", detail: "/a/1" }),
+    );
     expectIssue(
       () =>
         parseTransformValue(JSON.stringify("x".repeat(MAX_TRANSFORM_BYTES))),

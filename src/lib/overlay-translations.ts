@@ -107,6 +107,8 @@ const en = {
     "The result is no longer a valid OpenAPI description.",
   "overlay.error.source":
     "The editor does not contain a valid OpenAPI description.",
+  "overlay.error.precision":
+    "This number is too large to be kept exact (above 9,007,199,254,740,991), so overlays cannot change the document without altering it. Location:",
   "overlay.error.noChanges": "There are no changes since the baseline.",
   "overlay.error.baseline": "Capture a baseline first.",
   "overlay.error.stale":
@@ -228,6 +230,8 @@ const ru: Record<keyof typeof en, string> = {
   "overlay.error.result":
     "Результат больше не является корректным описанием OpenAPI.",
   "overlay.error.source": "В редакторе нет корректного описания OpenAPI.",
+  "overlay.error.precision":
+    "Это число слишком велико для точного сохранения (больше 9 007 199 254 740 991), поэтому Overlay не может изменить документ, не исказив его. Расположение:",
   "overlay.error.noChanges":
     "С момента фиксации исходной версии изменений нет.",
   "overlay.error.baseline": "Сначала зафиксируйте исходную версию.",

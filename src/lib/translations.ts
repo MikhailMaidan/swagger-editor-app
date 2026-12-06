@@ -2829,6 +2829,8 @@ export const translations = {
       "A processing limit was reached: 2 MiB input/recipe, 100 steps, 50,000 JSON nodes, or 64 levels of nesting. Output is limited to 8 MiB.",
     "transform.error.json":
       "Enter valid JSON with finite, safely represented numbers and no circular values.",
+    "transform.error.precision":
+      "This number is too large to be kept exact (above 9,007,199,254,740,991), so this tool cannot change the document without altering it. Location:",
     "transform.error.recipe":
       "Expected a JSON Patch array containing add, remove, replace, copy, move, or test operations with the required fields.",
     "transform.error.pointer":
@@ -8142,6 +8144,8 @@ export const translations = {
       "Достигнут предел: 2 МиБ для ввода/рецепта, 100 шагов, 50 000 узлов JSON или 64 уровня вложенности. Результат ограничен 8 МиБ.",
     "transform.error.json":
       "Введите корректный JSON с конечными, точно представимыми числами и без циклических значений.",
+    "transform.error.precision":
+      "Это число слишком велико для точного сохранения (больше 9 007 199 254 740 991), поэтому инструмент не может изменить документ, не исказив его. Расположение:",
     "transform.error.recipe":
       "Ожидается массив JSON Patch с операциями add, remove, replace, copy, move или test и обязательными полями.",
     "transform.error.pointer":

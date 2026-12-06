@@ -16,6 +16,7 @@ export type PatchOperation =
 export type TransformIssue =
   | "limit"
   | "json"
+  | "precision"
   | "recipe"
   | "pointer"
   | "missing"
@@ -28,6 +29,8 @@ export class TransformError extends Error {
   constructor(
     public code: TransformIssue,
     public step: number | null = null,
+    /** Where the problem is, as a JSON Pointer, when known. */
+    public detail = "",
   ) {
     super(code);
   }
@@ -62,6 +65,7 @@ export function cloneJson(input: unknown): JsonValue {
   const ancestors = new Set<object>();
   let nodes = 0;
   let bytes = 0;
+  const path: string[] = [];
   function visit(value: unknown, depth: number): JsonValue {
     if (++nodes > MAX_NODES || depth > MAX_DEPTH)
       throw new TransformError("limit");
@@ -79,12 +83,25 @@ export function cloneJson(input: unknown): JsonValue {
       (!Number.isInteger(value) || Number.isSafeInteger(value))
     )
       return value;
+    // Beyond 2^53 the number may already be rounded; writing it back would
+    // change values such as 64-bit IDs, so refuse and say where it is.
+    if (typeof value === "number" && Number.isInteger(value))
+      throw new TransformError(
+        "precision",
+        null,
+        path.map((key) => `/${escapeTransformPointer(key)}`).join(""),
+      );
     if ((!record(value) && !Array.isArray(value)) || ancestors.has(value))
       throw new TransformError("json");
     ancestors.add(value);
     let result: JsonValue;
     if (Array.isArray(value))
-      result = value.map((child) => visit(child, depth + 1));
+      result = value.map((child, index) => {
+        path.push(String(index));
+        const cloned = visit(child, depth + 1);
+        path.pop();
+        return cloned;
+      });
     else {
       if (
         Object.getPrototypeOf(value) !== Object.prototype &&
@@ -94,7 +111,10 @@ export function cloneJson(input: unknown): JsonValue {
       result = Object.fromEntries(
         Object.entries(value).map(([key, child]) => {
           bytes += getByteSize(key);
-          return [key, visit(child, depth + 1)];
+          path.push(key);
+          const cloned = visit(child, depth + 1);
+          path.pop();
+          return [key, cloned];
         }),
       );
     }

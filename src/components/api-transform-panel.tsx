@@ -34,7 +34,12 @@ type Step = {
   from: string;
   value: string;
 };
-type Feedback = { key: TranslationKey; error: boolean; step?: string };
+type Feedback = {
+  key: TranslationKey;
+  error: boolean;
+  step?: string;
+  detail?: string;
+};
 
 export const ApiTransformPanel = memo(function ApiTransformPanel({
   getSchemaText,
@@ -101,6 +106,7 @@ export const ApiTransformPanel = memo(function ApiTransformPanel({
             key: `transform.error.${error.code}`,
             error: true,
             step: error.step === null ? undefined : String(error.step + 1),
+            detail: error.detail,
           }
         : { key: "transform.error.read", error: true },
     );
@@ -655,6 +661,12 @@ export const ApiTransformPanel = memo(function ApiTransformPanel({
               {feedback.step &&
                 `${t("transform.stepError", { step: feedback.step })} `}
               {t(feedback.key)}
+              {feedback.detail ? (
+                <>
+                  {" "}
+                  <code className="break-all">{feedback.detail}</code>
+                </>
+              ) : null}
             </p>
           )}
           {preview && output && (

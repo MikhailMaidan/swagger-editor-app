@@ -85,6 +85,20 @@ describe("OverlayStudioPanel", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("not well-typed");
   });
 
+  it("explains that a 64-bit number blocks editing, and where it is", async () => {
+    const { edit } = await setup();
+    edit(
+      original.replace(
+        "openapi: 3.1.0",
+        "openapi: 3.1.0\nx-example:\n  ids: [1, 9007199254740993]",
+      ),
+    );
+    fireEvent.click(button(en["overlay.runQuery"]));
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(en["overlay.error.precision"]);
+    expect(alert).toHaveTextContent("/x-example/ids/1");
+  });
+
   it("copies a matched normalized path that works as an action target", async () => {
     const { getEditor, apply } = await setup();
     fireEvent.click(button(en["overlay.runQuery"]));
