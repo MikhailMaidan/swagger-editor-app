@@ -23,8 +23,7 @@ import {
   type EventCheck,
   type EventEntry,
 } from "@/lib/asyncapi-studio";
-import { readTransformSource } from "@/lib/api-transform";
-import { extractEndpoints } from "@/lib/openapi";
+import { parseOpenApiSchema } from "@/lib/openapi";
 import { downloadTextFile } from "@/lib/schema-download";
 import type { TranslationKey } from "@/lib/translations";
 
@@ -216,8 +215,10 @@ export const AsyncApiStudioPanel = memo(function AsyncApiStudioPanel({
   }
   function captureSeeds() {
     try {
-      const root = readTransformSource(getSchemaText()).document;
-      const choices = extractEndpoints(root as Record<string, unknown>)
+      // Read like the editor does; nothing is written back.
+      const parsed = parseOpenApiSchema(getSchemaText());
+      if (!parsed.ok) throw new Error("openapi");
+      const choices = parsed.value.endpoints
         .flatMap((ep) => [
           ...ep.requestBodies.map((b) => ({
             label: `${ep.method} ${ep.path} · request ${b.contentType}`,

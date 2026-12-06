@@ -155,6 +155,18 @@ describe("ApiSandboxPanel", () => {
     await user.click(button("Read endpoints from editor"));
     expect(screen.getByRole("alert")).toHaveTextContent("valid OpenAPI");
     expect(records()).toEqual([{ id: 42 }]);
+    // A 64-bit example ID does not stop the endpoints from being read.
+    setEditor(
+      "openapi: 3.0.3\ninfo: { title: Ids, version: '1' }\npaths:\n  /orders:\n    get:\n      responses: { '200': { description: OK } }\nx-example: { id: 9007199254740993 }\n",
+    );
+    await user.click(button("Read endpoints from editor"));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(
+      within(screen.getByLabelText("Endpoint for a new binding")).getByRole(
+        "option",
+        { name: /\/orders/ },
+      ),
+    ).toBeInTheDocument();
   });
   it("does not restore removed route or resource draft data when keys are reused", async () => {
     const { user } = await setup();

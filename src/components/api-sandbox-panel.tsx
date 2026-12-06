@@ -28,8 +28,7 @@ import {
   type SandboxRoute,
   type SandboxState,
 } from "@/lib/api-sandbox";
-import { readTransformSource } from "@/lib/api-transform";
-import { extractEndpoints } from "@/lib/openapi";
+import { parseOpenApiSchema } from "@/lib/openapi";
 import { downloadTextFile } from "@/lib/schema-download";
 import { truncateJsonPreview } from "@/lib/response-data-explorer";
 import type { TranslationKey } from "@/lib/translations";
@@ -317,10 +316,12 @@ export const ApiSandboxPanel = memo(function ApiSandboxPanel({
   function capture() {
     setFeedback(null);
     try {
-      const source = readTransformSource(getSchemaText());
-      const endpoints = extractEndpoints(
-        source.document as Record<string, unknown>,
-      )
+      // Read like the editor does: the strict reader for editing tools
+      // refuses specs with numbers too large to keep exact, which only
+      // matters when writing the document back.
+      const parsed = parseOpenApiSchema(getSchemaText());
+      if (!parsed.ok) throw new Error("source");
+      const endpoints = parsed.value.endpoints
         .filter((e) =>
           ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"].includes(
             e.method.toUpperCase(),
