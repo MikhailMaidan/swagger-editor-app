@@ -61,7 +61,14 @@ export const escapeTransformPointer = (key: string) =>
 // Clone only JSON data, bounding alias expansion, nesting and resource use before
 // anything reaches the editor's parser. Own keys remain ordinary data, even
 // when a schema has properties named __proto__ or constructor.
-export function cloneJson(input: unknown): JsonValue {
+/** readOnly: the caller never writes the document back, so integers beyond
+ * 2^53 may be read rounded instead of refused. */
+export type ReadOptions = { readOnly?: boolean };
+
+export function cloneJson(
+  input: unknown,
+  { readOnly = false }: ReadOptions = {},
+): JsonValue {
   const ancestors = new Set<object>();
   let nodes = 0;
   let bytes = 0;
@@ -85,12 +92,14 @@ export function cloneJson(input: unknown): JsonValue {
       return value;
     // Beyond 2^53 the number may already be rounded; writing it back would
     // change values such as 64-bit IDs, so refuse and say where it is.
-    if (typeof value === "number" && Number.isInteger(value))
+    if (typeof value === "number" && Number.isInteger(value)) {
+      if (readOnly) return value;
       throw new TransformError(
         "precision",
         null,
         path.map((key) => `/${escapeTransformPointer(key)}`).join(""),
       );
+    }
     if ((!record(value) && !Array.isArray(value)) || ancestors.has(value))
       throw new TransformError("json");
     ancestors.add(value);
@@ -143,11 +152,14 @@ export function parseTransformPointer(pointer: string): string[] {
   return parts;
 }
 
-export function parseTransformValue(text: string): JsonValue {
+export function parseTransformValue(
+  text: string,
+  options: ReadOptions = {},
+): JsonValue {
   if (getByteSize(text) > MAX_TRANSFORM_BYTES)
     throw new TransformError("limit");
   try {
-    return cloneJson(JSON.parse(text.replace(/^\uFEFF/, "")));
+    return cloneJson(JSON.parse(text.replace(/^\uFEFF/, "")), options);
   } catch (error) {
     throw error instanceof TransformError ? error : new TransformError("json");
   }
@@ -326,20 +338,23 @@ export function applyPatch(
   return document;
 }
 
-export function readTransformSource(text: string): TransformSource {
+export function readTransformSource(
+  text: string,
+  options: ReadOptions = {},
+): TransformSource {
   if (getByteSize(text) > MAX_TRANSFORM_BYTES)
     throw new TransformError("limit");
   const trimmed = text.replace(/^\uFEFF/, "").trimStart();
   const format: SchemaFormat = /^[{[]/.test(trimmed) ? "json" : "yaml";
   let document: JsonValue;
   try {
-    if (format === "json") document = parseTransformValue(trimmed);
+    if (format === "json") document = parseTransformValue(trimmed, options);
     else {
       const parsed = YAML.parseDocument(text, { uniqueKeys: true });
       if (parsed.errors.length || parsed.warnings.length)
         throw new TransformError("source");
       keepVersionText(parsed);
-      document = cloneJson(parsed.toJS({ maxAliasCount: 50 }));
+      document = cloneJson(parsed.toJS({ maxAliasCount: 50 }), options);
     }
   } catch (error) {
     throw error instanceof TransformError

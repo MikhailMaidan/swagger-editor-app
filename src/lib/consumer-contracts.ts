@@ -362,7 +362,9 @@ function resolveObject(
 }
 export function readConsumerSource(text: string): ConsumerSource {
   try {
-    const { document, title } = readTransformSource(text);
+    // Contracts never write the description back. Integers beyond 2^53 are
+    // read rounded, so two such enum values that round alike compare equal.
+    const { document, title } = readTransformSource(text, { readOnly: true });
     if (
       !obj(document) ||
       typeof document.openapi !== "string" ||

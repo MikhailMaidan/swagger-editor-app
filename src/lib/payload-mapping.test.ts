@@ -741,4 +741,11 @@ describe("standalone mapper export", () => {
     );
     expect({}).not.toHaveProperty("value");
   });
+
+  it("reads descriptions whose examples hold 64-bit integers", () => {
+    const source = readMappingContract(
+      "openapi: 3.1.0\ninfo: { title: Ids, version: '1' }\npaths:\n  /orders:\n    post:\n      requestBody: { content: { application/json: { schema: { type: object, properties: { id: { type: integer } } }, example: { id: 9007199254740993 } } } }\n      responses: { '200': { description: OK } }\n",
+    );
+    expect(source.bindings.length).toBeGreaterThan(0);
+  });
 });

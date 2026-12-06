@@ -416,7 +416,9 @@ export function readMappingContract(source: string): MappingContract {
   if (getByteSize(source) > 1024 * 1024) throw new MappingError("limit");
   let parsed: ReturnType<typeof readTransformSource>;
   try {
-    parsed = readTransformSource(source);
+    // Mappings never write the description back. Integers beyond 2^53 are read
+    // rounded, as are the payloads they are checked against.
+    parsed = readTransformSource(source, { readOnly: true });
   } catch {
     throw new MappingError("source");
   }
