@@ -288,6 +288,23 @@ async function executeServerRequest({
     contentType,
   );
   let url = targetUrl;
+  // fetch refuses URLs with a user name and password, so send them the way
+  // curl does with the same URL: as HTTP Basic authentication. An explicit
+  // Authorization header wins. Live scenario targets reject such URLs.
+  const target = new URL(targetUrl);
+  if (!strictSignal && (target.username || target.password)) {
+    if (!headers.has("authorization")) {
+      const credentials = `${decodeURIComponent(target.username)}:${decodeURIComponent(target.password)}`;
+      headers.set(
+        "Authorization",
+        `Basic ${Buffer.from(credentials, "utf8").toString("base64")}`,
+      );
+    }
+    target.username = "";
+    target.password = "";
+    url = target.href;
+  }
+  const reportedUrl = url;
   let currentMethod = normalizedMethod;
   let currentBody = hasRequestBody ? requestBody : undefined;
   let response!: Response;
@@ -348,7 +365,7 @@ async function executeServerRequest({
     requestSize: getByteSize(requestSnapshot),
     responseSize: getByteSize(body),
     status: String(response.status),
-    url: targetUrl,
+    url: reportedUrl,
   };
 }
 

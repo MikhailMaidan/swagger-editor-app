@@ -560,6 +560,38 @@ describe("try-it-out route", () => {
       }
     });
 
+    it("sends credentials from the server URL as Basic authentication", async () => {
+      const fetchMock = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValue(new Response("{}", { status: 200 }));
+
+      try {
+        const data = await send({
+          serverUrl: "https://alice:s3cr%40t@public.example.com",
+        });
+        const [url, init] = fetchMock.mock.calls[0];
+        const headers = (init as RequestInit).headers as Headers;
+
+        expect(url).toBe("https://public.example.com/start");
+        expect(headers.get("authorization")).toBe(
+          `Basic ${Buffer.from("alice:s3cr@t").toString("base64")}`,
+        );
+        expect(data.url).toBe("https://public.example.com/start");
+
+        await send({
+          serverUrl: "https://alice:s3cret@public.example.com",
+          requestParameters: [
+            { location: "header", name: "Authorization", value: "Bearer t" },
+          ],
+        });
+        const explicit = (fetchMock.mock.calls[1][1] as RequestInit)
+          .headers as Headers;
+        expect(explicit.get("authorization")).toBe("Bearer t");
+      } finally {
+        fetchMock.mockRestore();
+      }
+    });
+
     it("stops after five redirects", async () => {
       const fetchMock = vi
         .spyOn(globalThis, "fetch")
