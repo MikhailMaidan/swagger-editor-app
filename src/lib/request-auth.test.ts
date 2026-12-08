@@ -257,6 +257,22 @@ describe("request authentication", () => {
   });
 
   it.each([
+    [
+      "https://alice:s3cret@api.example.com/users?page=1",
+      "https://[configured]@api.example.com/users?page=1",
+    ],
+    ["//alice@api.example.com/users", "//[configured]@api.example.com/users"],
+    [
+      "https://a:p@ss@api.example.com/x",
+      "https://[configured]@api.example.com/x",
+    ],
+    ["https://api.example.com/users/a@b", "https://api.example.com/users/a@b"],
+    ["https://api.example.com/x?to=a@b", "https://api.example.com/x?to=a@b"],
+  ])("redacts credentials written into the URL: %s", (url, expected) => {
+    expect(redactAuthQueryFromUrl(url, [])).toBe(expected);
+  });
+
+  it.each([
     "/reports",
     "/reports#details?api_key=fragment-text",
     "/reports?search=api_key%3Dtext#details",

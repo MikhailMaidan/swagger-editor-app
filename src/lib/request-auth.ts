@@ -179,10 +179,18 @@ export function isAuthRequestParameter(
   );
 }
 
+/** Removes credentials from a URL before it is stored: query values of the
+ * request's auth parameters, and a user name and password written into the
+ * URL itself (https://user:password@host), which fetch refuses to send. */
 export function redactAuthQueryFromUrl(
-  requestUrl: string,
+  url: string,
   authParameters: CurlParameter[],
 ) {
+  // The last "@" before the path ends the user information.
+  const requestUrl = url.replace(
+    /^((?:[a-z][a-z0-9+.-]*:)?\/\/)[^/?#]*@/i,
+    (_, start: string) => `${start}${REDACTED_AUTH_VALUE}@`,
+  );
   const queryParameterNames = new Set(
     authParameters
       .filter((parameter) => parameter.location === "query")
