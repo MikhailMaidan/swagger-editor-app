@@ -11,6 +11,7 @@ import {
   isPrivateOrLocalHostname,
   isPublicHttpServerUrl,
 } from "@/lib/server-url";
+import { isBinaryContentType } from "@/lib/binary-response";
 import { getByteSize } from "@/lib/text-encoding";
 
 const DEFAULT_SERVER_HOSTNAME = new URL(DEFAULT_SERVER_URL).hostname;
@@ -45,6 +46,9 @@ type TryItOutPayload = {
 
 type TryItOutResult = {
   body: string;
+  /** The raw bytes, for content types that are not text, so the client can
+   * save an image or PDF intact; `body` stays the decoded text. */
+  bodyBase64?: string;
   durationMs: number;
   errorDetails: string | null;
   executedAt: string;
@@ -353,9 +357,19 @@ async function executeServerRequest({
       for (const name of CROSS_ORIGIN_CREDENTIAL_HEADERS) headers.delete(name);
     url = next.href;
   }
-  const body = strictSignal
-    ? await readScenarioResponse(response)
-    : responseDecoder(response).decode(await response.arrayBuffer());
+  let bodyBase64: string | undefined;
+  let bodySize: number | undefined;
+  let body: string;
+  if (strictSignal) {
+    body = await readScenarioResponse(response);
+  } else {
+    const bytes = await response.arrayBuffer();
+    body = responseDecoder(response).decode(bytes);
+    if (isBinaryContentType(response.headers.get("content-type"))) {
+      bodyBase64 = Buffer.from(bytes).toString("base64");
+      bodySize = bytes.byteLength;
+    }
+  }
   const requestSnapshot = JSON.stringify({
     body: hasRequestBody ? requestBody : "",
     method: normalizedMethod,
@@ -364,6 +378,7 @@ async function executeServerRequest({
 
   return {
     body,
+    ...(bodyBase64 === undefined ? {} : { bodyBase64 }),
     durationMs: Math.max(1, Date.now() - startedAt),
     errorDetails: response.ok
       ? null
@@ -371,7 +386,9 @@ async function executeServerRequest({
     executedAt: new Date().toISOString(),
     headers: collectResponseHeaders(response.headers),
     requestSize: getByteSize(requestSnapshot),
-    responseSize: getByteSize(body),
+    // Decoding binary turns stray bytes into 3-byte U+FFFD characters, so
+    // the decoded text's size would overstate it.
+    responseSize: bodySize ?? getByteSize(body),
     status: String(response.status),
     url: reportedUrl,
   };

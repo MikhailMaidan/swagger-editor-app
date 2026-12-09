@@ -616,6 +616,37 @@ describe("try-it-out route", () => {
       }
     });
 
+    it("returns the original bytes of a binary response", async () => {
+      // A PNG signature: 0x89 and 0x0d 0x0a are not text in any charset.
+      const png = new Uint8Array([
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+      ]);
+      const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(
+        async (_url, init) =>
+          new Response(png, {
+            headers: {
+              "content-type":
+                (init as RequestInit).method === "GET"
+                  ? "image/png"
+                  : "application/json",
+            },
+          }),
+      );
+
+      try {
+        const binary = await send({});
+        expect(binary.bodyBase64).toBe("iVBORw0KGgo=");
+        expect(binary.responseSize).toBe(8);
+        // The text stays as before for checks that read it.
+        expect(binary.body).toBe(new TextDecoder().decode(png));
+
+        const text = await send({ method: "POST" });
+        expect(text).not.toHaveProperty("bodyBase64");
+      } finally {
+        fetchMock.mockRestore();
+      }
+    });
+
     it("keeps every cookie a response sets", async () => {
       const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
         new Response("{}", {

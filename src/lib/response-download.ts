@@ -4,14 +4,28 @@ const STRUCTURED_TEXT_MEDIA_TYPE_PATTERN =
   /^[!#$%&'*+.^_`|~0-9a-z-]+\/[!#$%&'*+.^_`|~0-9a-z-]+\+(xml|yaml)$/;
 
 const mediaTypeExtensions: Record<string, string> = {
+  "application/gzip": "gz",
   "application/javascript": "js",
   "application/json": "json",
   "application/ndjson": "ndjson",
+  "application/octet-stream": "bin",
+  "application/pdf": "pdf",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+    "docx",
+  "application/wasm": "wasm",
   "application/x-ndjson": "ndjson",
   "application/x-yaml": "yaml",
   "application/xml": "xml",
   "application/yaml": "yaml",
+  "application/zip": "zip",
+  "audio/mpeg": "mp3",
+  "image/avif": "avif",
+  "image/gif": "gif",
+  "image/jpeg": "jpg",
+  "image/png": "png",
   "image/svg+xml": "svg",
+  "image/webp": "webp",
   "text/calendar": "ics",
   "text/css": "css",
   "text/csv": "csv",
@@ -26,6 +40,7 @@ const mediaTypeExtensions: Record<string, string> = {
   "text/x-yaml": "yaml",
   "text/xml": "xml",
   "text/yaml": "yaml",
+  "video/mp4": "mp4",
 };
 
 function getResponseContentType(headers: Record<string, string>) {

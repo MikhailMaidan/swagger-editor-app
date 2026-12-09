@@ -4129,6 +4129,8 @@ export const translations = {
     "workspace.requestCodeDownloadError":
       "Could not download the snippet. Try again or copy it.",
     "workspace.downloadResponse": "Download response",
+    "workspace.binaryResponseBody":
+      "Binary response, {size} B. Use Download response to save the original file.",
     "workspace.responseDownloadSuccess": "Response download started.",
     "workspace.responseDownloadError":
       "Could not download the response. Try again or copy the response body.",
@@ -9467,6 +9469,8 @@ export const translations = {
     "workspace.requestCodeDownloadError":
       "Не удалось скачать сниппет. Попробуйте ещё раз или скопируйте его.",
     "workspace.downloadResponse": "Скачать ответ",
+    "workspace.binaryResponseBody":
+      "Двоичный ответ, {size} Б. Сохраните исходный файл кнопкой «Скачать ответ».",
     "workspace.responseDownloadSuccess": "Скачивание ответа началось.",
     "workspace.responseDownloadError":
       "Не удалось скачать ответ. Попробуйте ещё раз или скопируйте тело ответа.",

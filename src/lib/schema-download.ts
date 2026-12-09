@@ -74,6 +74,23 @@ export function downloadTextFile(
   fileName: string,
   contentType: string,
 ) {
+  return downloadBlobFile(content, fileName, contentType);
+}
+
+/** Saves bytes as they are, for responses such as images and PDFs. */
+export function downloadBinaryFile(
+  content: Uint8Array<ArrayBuffer>,
+  fileName: string,
+  contentType: string,
+) {
+  return downloadBlobFile(content, fileName, contentType);
+}
+
+function downloadBlobFile(
+  content: BlobPart,
+  fileName: string,
+  contentType: string,
+) {
   let objectUrl = "";
 
   try {

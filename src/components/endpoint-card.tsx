@@ -89,7 +89,8 @@ import {
 } from "@/lib/request-mock";
 import { buildRequestUrl, hasSendableRequestBody } from "@/lib/request-url";
 import { getResponseDownloadMetadata } from "@/lib/response-download";
-import { downloadTextFile } from "@/lib/schema-download";
+import { downloadBinaryFile, downloadTextFile } from "@/lib/schema-download";
+import { decodeBase64Bytes } from "@/lib/binary-response";
 import { createResponseContractReport } from "@/lib/response-contract";
 import { formatResponseHeaders } from "@/lib/response-headers";
 import { selectResponseRepresentation } from "@/lib/response-representation";
@@ -163,6 +164,7 @@ type StructuredRequestParameter = {
 
 type TryItOutExecutionResult = {
   body: string;
+  bodyBase64?: string;
   durationMs: number;
   errorDetails: string | null;
   headers: Record<string, string>;
@@ -229,6 +231,9 @@ async function executeTryItOut(
 
     return {
       body: typeof data.body === "string" ? data.body : fallback.body,
+      ...(typeof data.bodyBase64 === "string"
+        ? { bodyBase64: data.bodyBase64 }
+        : {}),
       durationMs:
         typeof data.durationMs === "number"
           ? data.durationMs
@@ -407,6 +412,7 @@ function EndpointCardComponent({
   } = selectResponseRepresentation(activeResponse, selectedResponseContentType);
   const [mockResult, setMockResult] = useState<{
     body: string;
+    bodyBase64?: string;
     durationMs: number;
     errorDetails: string | null;
     generatedResponse: boolean;
@@ -732,6 +738,10 @@ function EndpointCardComponent({
     () => (mockResult ? formatResponseBody(mockResult.body) : ""),
     [mockResult],
   );
+  const binaryResponseSize =
+    mockResult?.bodyBase64 === undefined
+      ? null
+      : (decodeBase64Bytes(mockResult.bodyBase64)?.byteLength ?? null);
   const formattedResponseHeaders = useMemo(
     () => (mockResult ? formatResponseHeaders(mockResult.headers) : ""),
     [mockResult],
@@ -876,7 +886,7 @@ function EndpointCardComponent({
   }
 
   function handleDownloadResponse() {
-    if (!mockResult?.body) {
+    if (!mockResult?.body && !mockResult?.bodyBase64) {
       return;
     }
 
@@ -884,7 +894,15 @@ function EndpointCardComponent({
       mockResult.headers,
       mockResult.status,
     );
-    const downloaded = downloadTextFile(mockResult.body, fileName, contentType);
+    // Binary responses download their original bytes: the decoded text has
+    // lost every byte that was not valid in the charset.
+    const bytes =
+      mockResult.bodyBase64 === undefined
+        ? null
+        : decodeBase64Bytes(mockResult.bodyBase64);
+    const downloaded = bytes
+      ? downloadBinaryFile(bytes, fileName, contentType)
+      : downloadTextFile(mockResult.body, fileName, contentType);
     setResponseDownloadFeedback(downloaded ? "success" : "error");
   }
 
@@ -2108,7 +2126,7 @@ function EndpointCardComponent({
                 </button>
                 <button
                   className="h-9 rounded-lg border border-[color:var(--color-brand-purple)] bg-white px-3 text-xs font-bold text-[color:var(--color-brand-purple)] transition hover:bg-[color:var(--color-brand-soft)] disabled:cursor-not-allowed disabled:opacity-60"
-                  disabled={!mockResult.body}
+                  disabled={!mockResult.body && !mockResult.bodyBase64}
                   type="button"
                   onClick={handleDownloadResponse}
                 >
@@ -2201,7 +2219,11 @@ function EndpointCardComponent({
               aria-label={t("workspace.responseBody")}
               className="mt-3 overflow-x-auto rounded-2xl bg-white p-3 font-mono text-xs leading-5 text-[color:var(--color-brand-navy)]"
             >
-              {formattedResponseBody}
+              {binaryResponseSize === null
+                ? formattedResponseBody
+                : t("workspace.binaryResponseBody", {
+                    size: String(binaryResponseSize),
+                  })}
             </pre>
           </div>
         ) : null}

@@ -370,6 +370,46 @@ describe("endpoint response downloads", () => {
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:response-download");
   });
 
+  it("downloads the original bytes of a binary response", async () => {
+    const user = userEvent.setup();
+    const png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      Response.json({
+        body: new TextDecoder().decode(new Uint8Array(png)),
+        bodyBase64: "iVBORw0KGgo=",
+        status: "200",
+        headers: { "content-type": "image/png" },
+        durationMs: 1,
+        requestSize: 0,
+        responseSize: 8,
+        url: "https://example.test/item",
+        errorDetails: null,
+      }),
+    );
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => {});
+    render(
+      <EndpointCard
+        endpoint={endpoint}
+        canSaveHistory={false}
+        executionMode="live"
+        mockResponseDelayMs={0}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Try It Out" }));
+    expect(await screen.findByLabelText("Response body")).toHaveTextContent(
+      "Binary response, 8 B.",
+    );
+    await user.click(download());
+    expect(click.mock.contexts[0]).toMatchObject({
+      download: "rsswag-response-200.png",
+    });
+    const blob = createObjectURL.mock.calls.at(-1)![0] as Blob;
+    expect(blob.type).toBe("image/png");
+    expect([...new Uint8Array(await blob.arrayBuffer())]).toEqual(png);
+  });
+
   it("clears feedback for an older response downloaded while the next request is pending", async () => {
     const user = userEvent.setup();
     const payload = {

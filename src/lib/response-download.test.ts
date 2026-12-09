@@ -17,6 +17,17 @@ describe("response download helpers", () => {
     },
   );
 
+  it.each([
+    ["image/png", "png"],
+    ["application/pdf", "pdf"],
+    ["application/octet-stream", "bin"],
+  ])("saves %s responses with the .%s extension", (contentType, extension) => {
+    expect(
+      getResponseDownloadMetadata({ "content-type": contentType }, "200")
+        .fileName,
+    ).toBe(`rsswag-response-200.${extension}`);
+  });
+
   it("falls back to a text download and sanitizes nonstandard statuses", () => {
     expect(getResponseDownloadMetadata({}, "Default response")).toEqual({
       contentType: "text/plain;charset=utf-8",
