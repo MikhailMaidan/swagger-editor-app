@@ -2165,11 +2165,14 @@ function EndpointCardComponent({
                   {t("workspace.responseHeaders")}
                 </p>
                 <ul className="mt-2 space-y-1 font-mono text-xs leading-5 text-[color:var(--color-brand-muted)]">
-                  {Object.entries(mockResult.headers).map(([header, value]) => (
-                    <li key={header}>
-                      {header}: {value}
-                    </li>
-                  ))}
+                  {Object.entries(mockResult.headers).flatMap(
+                    ([header, value]) =>
+                      value.split("\n").map((line, index) => (
+                        <li key={`${header}:${index}`}>
+                          {header}: {line}
+                        </li>
+                      )),
+                  )}
                 </ul>
               </div>
             ) : null}

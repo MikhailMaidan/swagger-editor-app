@@ -182,6 +182,14 @@ function collectResponseHeaders(headers: Headers) {
     responseHeaders[key] = value;
   });
 
+  // A response may set several cookies; as one map entry the last would
+  // replace the others. Cookie dates contain commas, so join with line
+  // breaks, which a header value cannot contain.
+  const cookies = headers.getSetCookie();
+  if (cookies.length > 0) {
+    responseHeaders["set-cookie"] = cookies.join("\n");
+  }
+
   return responseHeaders;
 }
 

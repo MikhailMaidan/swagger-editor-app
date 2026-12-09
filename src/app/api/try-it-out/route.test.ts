@@ -616,6 +616,25 @@ describe("try-it-out route", () => {
       }
     });
 
+    it("keeps every cookie a response sets", async () => {
+      const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+        new Response("{}", {
+          headers: [
+            ["set-cookie", "a=1; Expires=Wed, 09 Dec 2026 10:00:00 GMT"],
+            ["set-cookie", "b=2; Path=/"],
+          ],
+        }),
+      );
+
+      try {
+        expect((await send({})).headers["set-cookie"]).toBe(
+          "a=1; Expires=Wed, 09 Dec 2026 10:00:00 GMT\nb=2; Path=/",
+        );
+      } finally {
+        fetchMock.mockRestore();
+      }
+    });
+
     it("stops after five redirects", async () => {
       const fetchMock = vi
         .spyOn(globalThis, "fetch")
