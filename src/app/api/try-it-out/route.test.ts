@@ -592,6 +592,30 @@ describe("try-it-out route", () => {
       }
     });
 
+    it("decodes response bodies in the charset they declare", async () => {
+      // "Привет" in windows-1251, as older APIs still send it.
+      const cyrillic = new Uint8Array([0xcf, 0xf0, 0xe8, 0xe2, 0xe5, 0xf2]);
+      const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(
+        async (_url, init) =>
+          new Response(cyrillic, {
+            headers: {
+              "content-type":
+                (init as RequestInit).method === "GET"
+                  ? 'text/plain; charset="windows-1251"'
+                  : "text/plain; charset=no-such-charset",
+            },
+          }),
+      );
+
+      try {
+        expect((await send({})).body).toBe("Привет");
+        // An unknown charset is read as UTF-8, as before.
+        expect((await send({ method: "POST" })).body).toBe("\uFFFD".repeat(6));
+      } finally {
+        fetchMock.mockRestore();
+      }
+    });
+
     it("stops after five redirects", async () => {
       const fetchMock = vi
         .spyOn(globalThis, "fetch")

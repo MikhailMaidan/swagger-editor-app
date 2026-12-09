@@ -347,7 +347,7 @@ async function executeServerRequest({
   }
   const body = strictSignal
     ? await readScenarioResponse(response)
-    : await response.text();
+    : responseDecoder(response).decode(await response.arrayBuffer());
   const requestSnapshot = JSON.stringify({
     body: hasRequestBody ? requestBody : "",
     method: normalizedMethod,
@@ -369,10 +369,23 @@ async function executeServerRequest({
   };
 }
 
+/** Decodes with the charset the response declares, such as windows-1251;
+ * response.text() always assumes UTF-8. Unknown charsets fall back to it. */
+function responseDecoder(response: Response) {
+  const charset = /;\s*charset\s*=\s*"?([^";\s]+)/i.exec(
+    response.headers.get("content-type") ?? "",
+  )?.[1];
+  try {
+    return new TextDecoder(charset ?? "utf-8");
+  } catch {
+    return new TextDecoder();
+  }
+}
+
 async function readScenarioResponse(response: Response) {
   const reader = response.body?.getReader();
   if (!reader) return "";
-  const decoder = new TextDecoder();
+  const decoder = responseDecoder(response);
   let size = 0;
   let text = "";
   try {
