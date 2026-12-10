@@ -4,6 +4,7 @@ import type {
   SchemaDetails,
   SecuritySchemeSummary,
 } from "./openapi";
+import { serializeParameter } from "./parameter-serialization";
 import { isJsonMediaType } from "./request-body";
 import { isSupportedSecurityScheme } from "./request-auth";
 import { createSchemaMockResponse } from "./request-mock";
@@ -203,6 +204,50 @@ function setUniqueHeader(headers: PostmanKeyValue[], header: PostmanKeyValue) {
   headers.push(header);
 }
 
+/**
+ * Cookies share one Cookie header, as a client sends them: a second header
+ * would be dropped by setUniqueHeader. It stays disabled only while every
+ * cookie in it is optional.
+ */
+function addCookie(
+  headers: PostmanKeyValue[],
+  cookie: { name: string; value: string },
+  { description = "", required }: { description?: string; required: boolean },
+) {
+  const pair = `${cookie.name}=${cookie.value}`;
+  const existing = headers.find(
+    (header) => header.key.toLowerCase() === "cookie",
+  );
+
+  if (!existing) {
+    headers.push({
+      ...(description ? { description } : {}),
+      ...(required ? {} : { disabled: true }),
+      key: "Cookie",
+      type: "text",
+      value: pair,
+    });
+    return;
+  }
+
+  existing.value = existing.value ? `${existing.value}; ${pair}` : pair;
+  // The description was written for a single cookie.
+  delete existing.description;
+  if (required) {
+    delete existing.disabled;
+  }
+}
+
+function hasCookie(headers: PostmanKeyValue[], name: string) {
+  return headers.some(
+    (header) =>
+      header.key.toLowerCase() === "cookie" &&
+      header.value
+        .split(";")
+        .some((pair) => pair.split("=", 1)[0].trim() === name),
+  );
+}
+
 function setUniqueQuery(query: PostmanKeyValue[], parameter: PostmanKeyValue) {
   if (query.some((current) => current.key === parameter.key)) {
     return;
@@ -318,16 +363,11 @@ function applySecurity(
     }
   });
 
-  if (authCookies.size > 0) {
-    setUniqueHeader(headers, {
-      key: "Cookie",
-      type: "text",
-      value: Array.from(
-        authCookies,
-        ([name, value]) => `${name}=${value}`,
-      ).join("; "),
-    });
-  }
+  authCookies.forEach((value, name) => {
+    if (!hasCookie(headers, name)) {
+      addCookie(headers, { name, value }, { required: true });
+    }
+  });
 
   return auth;
 }
@@ -437,26 +477,37 @@ function createRequestItem(
 
   endpoint.parameters.forEach((parameter) => {
     const value = getParameterValue(context, parameter);
-    const item: PostmanKeyValue = {
+    // Array and object examples follow the parameter's style, such as
+    // tag=new&tag=sale; an empty one keeps the key with no value.
+    const serialized = serializeParameter(parameter, value);
+    const pieces =
+      serialized.length > 0
+        ? serialized
+        : [{ name: parameter.name, value: "" }];
+    const items = pieces.map<PostmanKeyValue>((piece) => ({
       ...(parameter.description ? { description: parameter.description } : {}),
       ...(!parameter.required ? { disabled: true } : {}),
-      key: parameter.name,
+      key: piece.name,
       type: "text",
-      value,
-    };
+      value: piece.value,
+    }));
 
     if (parameter.location === "query") {
-      setUniqueQuery(query, item);
+      const taken = new Set(query.map((current) => current.key));
+      query.push(...items.filter((item) => !taken.has(item.key)));
     } else if (parameter.location === "header") {
-      setUniqueHeader(headers, item);
+      items.forEach((item) => setUniqueHeader(headers, item));
     } else if (parameter.location === "cookie") {
-      setUniqueHeader(headers, {
-        ...item,
-        key: "Cookie",
-        value: `${parameter.name}=${value}`,
-      });
+      pieces.forEach((piece) =>
+        addCookie(headers, piece, {
+          description: parameter.description,
+          required: parameter.required,
+        }),
+      );
     } else {
-      pathVariables.push({ ...item, disabled: undefined });
+      pathVariables.push(
+        ...items.map((item) => ({ ...item, disabled: undefined })),
+      );
     }
   });
 

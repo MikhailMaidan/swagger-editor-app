@@ -12,6 +12,7 @@ import {
 } from "./request-snippets";
 import { translate } from "./translations";
 import type { Language } from "./translations";
+import { serializeParameter } from "./parameter-serialization";
 
 export type CodeSampleOptions = {
   formats: RequestCodeFormat[];
@@ -135,13 +136,12 @@ export function createEndpointCodeInput(
   includeAuthPlaceholders: boolean,
 ): RequestCodeInput {
   const requestBody = endpoint.requestBodies[0];
-  const parameters = endpoint.parameters
-    .map<CurlParameter>((parameter) => ({
-      location: parameter.location,
-      name: parameter.name,
-      value: parameter.example.trim(),
-    }))
-    .filter((parameter) => parameter.value);
+  // Array and object examples follow the parameter's style, as Try it out
+  // sends them.
+  const parameters = endpoint.parameters.flatMap<CurlParameter>((parameter) => {
+    const value = parameter.example.trim();
+    return value ? serializeParameter(parameter, value) : [];
+  });
 
   if (includeAuthPlaceholders) {
     for (const authParameter of createAuthPlaceholderParameters(

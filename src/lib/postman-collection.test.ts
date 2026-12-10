@@ -54,6 +54,114 @@ function firstRequest(build: ReturnType<typeof createPostmanCollection>) {
 }
 
 describe("createPostmanCollection", () => {
+  it("sends every cookie parameter and authentication cookie in one header", () => {
+    const cookie = (name: string, required: boolean) => ({
+      description: "",
+      example: name === "lang" ? "en" : "dark",
+      location: "cookie" as const,
+      name,
+      required,
+    });
+    const build = (parameters: EndpointSummary["parameters"], secured = true) =>
+      firstRequest(
+        createPostmanCollection(
+          [
+            endpoint({
+              parameters,
+              ...(secured
+                ? {
+                    secured: true,
+                    securityRequirementGroups: [["session"]],
+                    securityRequirements: ["session"],
+                  }
+                : {}),
+            }),
+          ],
+          [
+            scheme("session", {
+              location: "cookie",
+              parameterName: "SESSION",
+              type: "apiKey",
+            }),
+          ],
+          {
+            serverUrl: "https://api.example.com/v1",
+            title: "Users",
+            version: "1",
+          },
+        ),
+      ).request.header.filter((header) => header.key === "Cookie");
+
+    expect(build([cookie("lang", true), cookie("theme", false)])).toEqual([
+      {
+        key: "Cookie",
+        type: "text",
+        value: "lang=en; theme=dark; SESSION={{sessionValue}}",
+      },
+    ]);
+    // Optional cookies alone stay switched off, as before.
+    expect(build([cookie("theme", false)], false)).toEqual([
+      { disabled: true, key: "Cookie", type: "text", value: "theme=dark" },
+    ]);
+  });
+
+  it("serializes array and object examples by their style", () => {
+    const request = firstRequest(
+      createPostmanCollection(
+        [
+          endpoint({
+            parameters: [
+              {
+                description: "",
+                example: '[\n  "new",\n  "sale"\n]',
+                location: "query",
+                name: "tag",
+                required: true,
+                type: "array",
+              },
+              {
+                description: "",
+                example: '{ "size": "M" }',
+                explode: true,
+                location: "query",
+                name: "filter",
+                required: true,
+                style: "deepObject",
+                type: "object",
+              },
+              {
+                description: "",
+                example: "[7, 8]",
+                location: "path",
+                name: "id",
+                required: true,
+                type: "array",
+              },
+            ],
+          }),
+        ],
+        [],
+        {
+          serverUrl: "https://api.example.com/v1",
+          title: "Users",
+          version: "1",
+        },
+      ),
+    ).request;
+
+    expect(request.url.query).toEqual([
+      { key: "tag", type: "text", value: "new" },
+      { key: "tag", type: "text", value: "sale" },
+      { key: "filter[size]", type: "text", value: "M" },
+    ]);
+    expect(request.url.variable).toEqual([
+      { key: "id", type: "text", value: "7,8" },
+    ]);
+    expect(request.url.raw).toBe(
+      "{{baseUrl}}/users/:id?tag=new&tag=sale&filter%5Bsize%5D=M",
+    );
+  });
+
   it.each([
     {
       first: "session",

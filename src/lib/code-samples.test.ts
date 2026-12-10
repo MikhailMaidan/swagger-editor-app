@@ -160,6 +160,38 @@ describe("code samples", () => {
     },
   );
 
+  it("serializes array examples by the parameter's style", () => {
+    expect(
+      createEndpointCodeInput(
+        endpoint({
+          parameters: [
+            {
+              description: "",
+              example: '[\n  "new",\n  "sale"\n]',
+              location: "query",
+              name: "tag",
+              required: false,
+              type: "array",
+            },
+            {
+              description: "",
+              example: "[]",
+              location: "query",
+              name: "empty",
+              required: false,
+              type: "array",
+            },
+          ],
+        }),
+        [],
+        false,
+      ).parameters,
+    ).toEqual([
+      { location: "query", name: "tag", value: "new" },
+      { location: "query", name: "tag", value: "sale" },
+    ]);
+  });
+
   it("uses scheme-specific placeholders and skips optional security", () => {
     const authFor = (groups: string[][]) =>
       createEndpointCodeInput(
