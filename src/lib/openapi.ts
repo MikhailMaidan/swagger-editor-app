@@ -1,5 +1,6 @@
 import YAML, { YAMLParseError } from "yaml";
 import { keepVersionText } from "./yaml-version";
+import { readParameterSerialization } from "./parameter-serialization";
 import { buildCookieHeaderValue, buildRequestUrl } from "./request-url";
 import { getTextOffset, getTextPosition } from "./text-position";
 
@@ -24,6 +25,10 @@ export type EndpointParameter = {
   /** Schema format, e.g. uuid, date or int32. */
   format?: string;
   type?: string;
+  /** Serialization of array and object values, as the document states it;
+   * the defaults depend on the location. */
+  style?: string;
+  explode?: boolean;
 };
 
 export type CurlParameter = Pick<EndpointParameter, "location" | "name"> & {
@@ -659,6 +664,7 @@ function normalizeParameters(
           : undefined,
       required: parameter.required === true || parameter.in === "path",
       type: readSchemaType(parameterSchema.type),
+      ...readParameterSerialization(parameter),
     });
 
     return parameters;

@@ -1,0 +1,171 @@
+import { describe, expect, it } from "vitest";
+import { buildRequestUrl } from "./request-url";
+import {
+  readParameterSerialization,
+  serializeParameter,
+} from "./parameter-serialization";
+import type { EndpointParameter } from "./openapi";
+
+type Parameter = Parameters<typeof serializeParameter>[0];
+
+const query = (type: string, extra: Partial<Parameter> = {}): Parameter => ({
+  location: "query",
+  name: "color",
+  type,
+  ...extra,
+});
+const values = (parameter: Parameter, value: string) =>
+  serializeParameter(parameter, value).map(
+    (item) => `${item.name}=${item.value}`,
+  );
+
+const ARRAY = '["blue", "black", "brown"]';
+const OBJECT = '{"R": 100, "G": 200, "B": 150}';
+
+describe("parameter serialization", () => {
+  // The examples of the OpenAPI style table, before percent-encoding.
+  it.each<[Partial<Parameter>, string, string[]]>([
+    [{}, ARRAY, ["color=blue", "color=black", "color=brown"]],
+    [{ explode: false }, ARRAY, ["color=blue,black,brown"]],
+    [{ type: "object" }, OBJECT, ["R=100", "G=200", "B=150"]],
+    [{ type: "object", explode: false }, OBJECT, ["color=R,100,G,200,B,150"]],
+    [
+      { style: "spaceDelimited", explode: false },
+      ARRAY,
+      ["color=blue black brown"],
+    ],
+    [
+      { style: "pipeDelimited", explode: false },
+      ARRAY,
+      ["color=blue|black|brown"],
+    ],
+    [
+      { style: "pipeDelimited", explode: true },
+      ARRAY,
+      ["color=blue", "color=black", "color=brown"],
+    ],
+    [
+      { type: "object", style: "deepObject", explode: true },
+      OBJECT,
+      ["color[R]=100", "color[G]=200", "color[B]=150"],
+    ],
+  ])("serializes query %j", (extra, value, expected) => {
+    expect(values(query("array", extra), value)).toEqual(expected);
+  });
+
+  it.each<[Partial<Parameter>, string, string]>([
+    [{ type: "array" }, ARRAY, "blue,black,brown"],
+    [{ type: "object" }, OBJECT, "R,100,G,200,B,150"],
+    [{ type: "object", explode: true }, OBJECT, "R=100,G=200,B=150"],
+    [{ type: "array", style: "label" }, ARRAY, ".blue,black,brown"],
+    [
+      { type: "array", style: "label", explode: true },
+      ARRAY,
+      ".blue.black.brown",
+    ],
+    [
+      { type: "object", style: "label", explode: true },
+      OBJECT,
+      ".R=100.G=200.B=150",
+    ],
+  ])("serializes path %j", (extra, value, expected) => {
+    expect(
+      serializeParameter({ location: "path", name: "color", ...extra }, value),
+    ).toEqual([{ location: "path", name: "color", value: expected }]);
+  });
+
+  it("joins header arrays and splits exploded cookies", () => {
+    expect(
+      values({ location: "header", name: "X-Ids", type: "array" }, "[1, 2]"),
+    ).toEqual(["X-Ids=1,2"]);
+    expect(
+      values({ location: "cookie", name: "ids", type: "array" }, "[1, 2]"),
+    ).toEqual(["ids=1", "ids=2"]);
+  });
+
+  it.each([
+    ["not JSON", query("array"), "blue,black"],
+    ["a string parameter", query("string"), ARRAY],
+    ["an untyped parameter", query(""), ARRAY],
+    ["nested values", query("array"), '[[1], {"a": 1}]'],
+    ["an object where an array is declared", query("array"), OBJECT],
+    [
+      "a matrix path",
+      {
+        location: "path",
+        name: "color",
+        type: "array",
+        style: "matrix",
+      } as Parameter,
+      ARRAY,
+    ],
+    ["deepObject on an array", query("array", { style: "deepObject" }), ARRAY],
+  ])("leaves %s as typed", (_label, parameter, value) => {
+    expect(serializeParameter(parameter, value)).toEqual([
+      { location: parameter.location, name: parameter.name, value },
+    ]);
+  });
+
+  it("omits an empty array and builds the request URL from the result", () => {
+    expect(serializeParameter(query("array"), "[]")).toEqual([]);
+    expect(
+      buildRequestUrl("https://api.example.com", "/items/{ids}", [
+        ...serializeParameter(
+          { location: "path", name: "ids", type: "array" },
+          "[1, 2]",
+        ),
+        ...serializeParameter(query("array"), '["a b", "c&d"]'),
+      ]),
+    ).toBe("https://api.example.com/items/1%2C2?color=a%20b&color=c%26d");
+  });
+
+  it("reads style and explode, and maps Swagger 2.0 collection formats", () => {
+    const read = (parameter: Record<string, unknown>) =>
+      readParameterSerialization(parameter);
+    expect(
+      read({ in: "query", schema: {}, style: "form", explode: false }),
+    ).toEqual({ explode: false, style: "form" });
+    expect(read({ in: "query", schema: {} })).toEqual({});
+    expect(read({ in: "query", type: "array" })).toEqual({
+      explode: false,
+      style: "form",
+    });
+    expect(
+      read({ in: "query", type: "array", collectionFormat: "multi" }),
+    ).toEqual({ explode: true, style: "form" });
+    expect(
+      read({ in: "query", type: "array", collectionFormat: "pipes" }),
+    ).toEqual({ explode: false, style: "pipeDelimited" });
+    expect(read({ in: "path", type: "array" })).toEqual({
+      explode: false,
+      style: "simple",
+    });
+    expect(read({ in: "query", type: "string" })).toEqual({});
+    expect(
+      read({ in: "query", type: "array", collectionFormat: "tsv" }),
+    ).toEqual({});
+  });
+
+  it("keeps the fields on parsed parameters", async () => {
+    const { parseOpenApiSchema } = await import("./openapi");
+    const parsed = parseOpenApiSchema(`openapi: 3.0.3
+info: { title: T, version: '1' }
+paths:
+  /items:
+    get:
+      parameters:
+        - { name: ids, in: query, style: pipeDelimited, explode: false, schema: { type: array, items: { type: integer } } }
+        - { name: tag, in: query, schema: { type: string } }
+      responses: { '200': { description: OK } }
+`);
+    if (!parsed.ok) throw new Error(parsed.error);
+    const [ids, tag] = parsed.value.endpoints[0]
+      .parameters as EndpointParameter[];
+    expect(ids).toMatchObject({
+      explode: false,
+      style: "pipeDelimited",
+      type: "array",
+    });
+    expect(tag).not.toHaveProperty("style");
+  });
+});

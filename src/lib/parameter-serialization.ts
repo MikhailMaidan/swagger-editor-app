@@ -1,0 +1,153 @@
+import type { EndpointParameter } from "./openapi";
+
+type SerializableParameter = Pick<
+  EndpointParameter,
+  "explode" | "location" | "name" | "style" | "type"
+>;
+
+export type SerializedParameter = {
+  location: EndpointParameter["location"];
+  name: string;
+  value: string;
+};
+
+type Primitive = string | number | boolean | null;
+
+function isPrimitive(value: unknown): value is Primitive {
+  return (
+    value === null ||
+    typeof value === "string" ||
+    typeof value === "boolean" ||
+    (typeof value === "number" && Number.isFinite(value))
+  );
+}
+
+function readCollection(value: string, type: string | undefined) {
+  const text = value.trim();
+  const opener = type === "array" ? "[" : type === "object" ? "{" : "";
+  if (!opener || !text.startsWith(opener)) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  // Nested values have no defined serialization: leave those as typed.
+  if (Array.isArray(parsed))
+    return type === "array" && parsed.every(isPrimitive) ? parsed : null;
+  if (typeof parsed === "object" && parsed !== null && type === "object") {
+    const entries = Object.entries(parsed);
+    return entries.every(([, item]) => isPrimitive(item)) ? entries : null;
+  }
+  return null;
+}
+
+const text = (value: Primitive) => (value === null ? "" : String(value));
+
+/**
+ * Applies the OpenAPI `style` and `explode` rules to an array or object
+ * parameter typed as JSON, so `ids = [1, 2]` is sent as `ids=1&ids=2`
+ * rather than as the JSON text. Any other value is returned as typed.
+ * Matrix style is left alone: its `;` and `=` would be percent-encoded.
+ */
+export function serializeParameter(
+  parameter: SerializableParameter,
+  value: string,
+): SerializedParameter[] {
+  const { location, name } = parameter;
+  const asTyped = [{ location, name, value }];
+  const collection = readCollection(value, parameter.type);
+  if (!collection) return asTyped;
+
+  const style =
+    parameter.style ??
+    (location === "query" || location === "cookie" ? "form" : "simple");
+  const explode = parameter.explode ?? style === "form";
+  const pairs: [string, Primitive][] = collection.map((item, index) =>
+    Array.isArray(item) ? [item[0], item[1]] : [String(index), item],
+  );
+  const isArray = parameter.type === "array";
+  const flat = isArray
+    ? pairs.map(([, item]) => text(item))
+    : pairs.flatMap(([key, item]) => [key, text(item)]);
+  const assignments = pairs.map(([key, item]) => `${key}=${text(item)}`);
+  const one = (serialized: string) => [{ location, name, value: serialized }];
+
+  if (collection.length === 0) return [];
+
+  switch (style) {
+    case "form":
+      if (location !== "query" && location !== "cookie") return asTyped;
+      if (!explode) return one(flat.join(","));
+      return isArray
+        ? flat.map((item) => ({ location, name, value: item }))
+        : pairs.map(([key, item]) => ({
+            location,
+            name: key,
+            value: text(item),
+          }));
+    case "spaceDelimited":
+    case "pipeDelimited":
+      if (location !== "query") return asTyped;
+      if (explode && isArray)
+        return flat.map((item) => ({ location, name, value: item }));
+      return one(flat.join(style === "spaceDelimited" ? " " : "|"));
+    case "deepObject":
+      if (location !== "query" || isArray) return asTyped;
+      return pairs.map(([key, item]) => ({
+        location,
+        name: `${name}[${key}]`,
+        value: text(item),
+      }));
+    case "simple":
+      if (location !== "path" && location !== "header") return asTyped;
+      return one(explode && !isArray ? assignments.join(",") : flat.join(","));
+    case "label":
+      if (location !== "path") return asTyped;
+      return one(
+        `.${explode ? (isArray ? flat : assignments).join(".") : flat.join(",")}`,
+      );
+    default:
+      return asTyped;
+  }
+}
+
+const COLLECTION_FORMATS: Record<string, [string, boolean]> = {
+  csv: ["form", false],
+  multi: ["form", true],
+  pipes: ["pipeDelimited", false],
+  ssv: ["spaceDelimited", false],
+};
+
+/**
+ * Reads `style` and `explode` from an OpenAPI 3 parameter, or derives them
+ * from a Swagger 2.0 `collectionFormat`, whose default `csv` is not exploded.
+ */
+export function readParameterSerialization(
+  parameter: Record<string, unknown>,
+): Pick<EndpointParameter, "explode" | "style"> {
+  const isSwagger2 =
+    parameter.schema === undefined && typeof parameter.type === "string";
+  if (isSwagger2) {
+    if (parameter.type !== "array") return {};
+    const format =
+      typeof parameter.collectionFormat === "string"
+        ? parameter.collectionFormat
+        : "csv";
+    const mapped = COLLECTION_FORMATS[format];
+    if (!mapped) return {};
+    const style =
+      parameter.in === "path" || parameter.in === "header"
+        ? "simple"
+        : mapped[0];
+    return { explode: mapped[1], style };
+  }
+  return {
+    ...(typeof parameter.style === "string" && parameter.style
+      ? { style: parameter.style }
+      : {}),
+    ...(typeof parameter.explode === "boolean"
+      ? { explode: parameter.explode }
+      : {}),
+  };
+}

@@ -54,6 +54,7 @@ import {
   getRequestParameterKey,
   type RequestParameterValidationCode,
 } from "@/lib/request-parameters";
+import { serializeParameter } from "@/lib/parameter-serialization";
 import type { RequestEnvironmentHeader } from "@/lib/request-environments";
 import type {
   MockResponseDelayMs,
@@ -283,13 +284,12 @@ function createRequestParameters(
   endpoint: EndpointSummary,
   values: Record<string, string>,
 ) {
-  return endpoint.parameters
-    .map<CurlParameter>((parameter) => ({
-      location: parameter.location,
-      name: parameter.name,
-      value: (values[getRequestParameterKey(parameter)] || "").trim(),
-    }))
-    .filter((parameter) => parameter.value);
+  return endpoint.parameters.flatMap<CurlParameter>((parameter) => {
+    const value = (values[getRequestParameterKey(parameter)] || "").trim();
+    // Arrays and objects typed as JSON are sent the way the document's
+    // style and explode say, such as ids=1&ids=2.
+    return value ? serializeParameter(parameter, value) : [];
+  });
 }
 
 function groupParameters(parameters: EndpointParameter[]) {
