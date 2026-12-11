@@ -465,6 +465,22 @@ function formatExample(value: unknown) {
   return JSON.stringify(value, null, 2);
 }
 
+/** Like readFirstFormattedExample, on one line: the value goes in a URL. */
+function readCompactExample(...values: unknown[]) {
+  for (const value of values) {
+    const example =
+      value === undefined || typeof value === "string"
+        ? (value ?? "")
+        : JSON.stringify(value);
+
+    if (example) {
+      return example;
+    }
+  }
+
+  return "";
+}
+
 function readFirstFormattedExample(...values: unknown[]) {
   for (const value of values) {
     const example = formatExample(value);
@@ -619,9 +635,18 @@ function normalizeParameters(
       return parameters;
     }
 
+    // A parameter describes its value with either a schema or a content
+    // map; the content form is sent as that media type, such as JSON text.
+    const contentEntry = isRecord(parameter.schema)
+      ? undefined
+      : isRecord(parameter.content)
+        ? Object.values(parameter.content).find(isRecord)
+        : undefined;
     const rawParameterSchema = isRecord(parameter.schema)
       ? parameter.schema
-      : parameter;
+      : contentEntry && isRecord(contentEntry.schema)
+        ? contentEntry.schema
+        : parameter;
     const parameterSchema = resolveLocalReference(
       rootSchema,
       rawParameterSchema,
@@ -633,11 +658,18 @@ function normalizeParameters(
     parameters.push({
       description: readString(parameter.description),
       enumValues: enumValues.length > 0 ? enumValues : undefined,
-      example: readFirstFormattedExample(
-        parameter.example,
-        parameterSchema.example,
-        parameterSchema.default,
-      ),
+      example: contentEntry
+        ? readCompactExample(
+            parameter.example,
+            contentEntry.example,
+            parameterSchema.example,
+            parameterSchema.default,
+          )
+        : readFirstFormattedExample(
+            parameter.example,
+            parameterSchema.example,
+            parameterSchema.default,
+          ),
       exclusiveMaximum: readExclusiveBound(
         parameterSchema.exclusiveMaximum,
         parameterSchema.maximum,
@@ -664,7 +696,9 @@ function normalizeParameters(
           : undefined,
       required: parameter.required === true || parameter.in === "path",
       type: readSchemaType(parameterSchema.type),
-      ...readParameterSerialization(parameter),
+      ...(contentEntry
+        ? { style: "content" }
+        : readParameterSerialization(parameter)),
     });
 
     return parameters;

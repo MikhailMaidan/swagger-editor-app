@@ -161,6 +161,34 @@ describe("parameter serialization", () => {
     ).toEqual({});
   });
 
+  it("sends content parameters as their JSON text, not by style", async () => {
+    const { parseOpenApiSchema } = await import("./openapi");
+    const parsed = parseOpenApiSchema(`openapi: 3.0.3
+info: { title: T, version: '1' }
+paths:
+  /a:
+    get:
+      parameters:
+        - name: filter
+          in: query
+          content:
+            application/json:
+              schema: { type: object, properties: { a: { type: integer } } }
+              example: { a: 1, b: [2, 3] }
+      responses: { '200': { description: OK } }
+`);
+    if (!parsed.ok) throw new Error(parsed.error);
+    const [filter] = parsed.value.endpoints[0].parameters;
+    expect(filter).toMatchObject({
+      example: '{"a":1,"b":[2,3]}',
+      style: "content",
+      type: "object",
+    });
+    expect(serializeParameter(filter, filter.example)).toEqual([
+      { location: "query", name: "filter", value: '{"a":1,"b":[2,3]}' },
+    ]);
+  });
+
   it("keeps the fields on parsed parameters", async () => {
     const { parseOpenApiSchema } = await import("./openapi");
     const parsed = parseOpenApiSchema(`openapi: 3.0.3
