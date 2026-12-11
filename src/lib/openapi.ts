@@ -465,6 +465,29 @@ function formatExample(value: unknown) {
   return JSON.stringify(value, null, 2);
 }
 
+/** The value of the first usable entry of an examples map, following
+ * references to components; entries that only link a file have none. */
+function readExamplesMapValue(
+  examples: unknown,
+  rootSchema: Record<string, unknown>,
+) {
+  if (!isRecord(examples)) {
+    return undefined;
+  }
+
+  for (const entry of Object.values(examples)) {
+    const example = isRecord(entry)
+      ? resolveLocalReference(rootSchema, entry)
+      : undefined;
+
+    if (example && example.value !== undefined) {
+      return example.value;
+    }
+  }
+
+  return undefined;
+}
+
 /** Like readFirstFormattedExample, on one line: the value goes in a URL. */
 function readCompactExample(...values: unknown[]) {
   for (const value of values) {
@@ -661,13 +684,19 @@ function normalizeParameters(
       example: contentEntry
         ? readCompactExample(
             parameter.example,
+            readExamplesMapValue(parameter.examples, rootSchema),
             contentEntry.example,
+            readExamplesMapValue(contentEntry.examples, rootSchema),
             parameterSchema.example,
             parameterSchema.default,
           )
         : readFirstFormattedExample(
             parameter.example,
+            readExamplesMapValue(parameter.examples, rootSchema),
             parameterSchema.example,
+            Array.isArray(parameterSchema.examples)
+              ? parameterSchema.examples[0]
+              : undefined,
             parameterSchema.default,
           ),
       exclusiveMaximum: readExclusiveBound(

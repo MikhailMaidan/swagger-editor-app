@@ -189,6 +189,34 @@ paths:
     ]);
   });
 
+  it("reads parameter examples maps and schema examples", async () => {
+    const { parseOpenApiSchema } = await import("./openapi");
+    const parsed = parseOpenApiSchema(`openapi: 3.1.0
+info: { title: T, version: '1' }
+components:
+  examples:
+    Shared: { value: [4, 5] }
+paths:
+  /a:
+    get:
+      parameters:
+        - name: ids
+          in: query
+          schema: { type: array }
+          examples:
+            file: { externalValue: 'https://example.com/x.json' }
+            shared: { \$ref: '#/components/examples/Shared' }
+        - { name: lang, in: query, schema: { type: string, examples: [en, de] } }
+        - { name: page, in: query, example: 2, examples: { a: { value: 9 } }, schema: { type: integer } }
+      responses: { '200': { description: OK } }
+`);
+    if (!parsed.ok) throw new Error(parsed.error);
+    const examples = parsed.value.endpoints[0].parameters.map(
+      (parameter) => parameter.example,
+    );
+    expect(examples).toEqual(["[\n  4,\n  5\n]", "en", "2"]);
+  });
+
   it("keeps the fields on parsed parameters", async () => {
     const { parseOpenApiSchema } = await import("./openapi");
     const parsed = parseOpenApiSchema(`openapi: 3.0.3
