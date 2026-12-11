@@ -36,6 +36,15 @@ function isPrivateIpv6(groups: number[]): boolean {
     return embedsIpv4(groups[6], groups[7]);
   }
 
+  // IPv4-translated (::ffff:0:a.b.c.d), which SIIT translators hand to IPv4.
+  if (
+    groups.slice(0, 4).every((group) => group === 0) &&
+    groups[4] === 0xffff &&
+    groups[5] === 0
+  ) {
+    return embedsIpv4(groups[6], groups[7]);
+  }
+
   // NAT64 gateways and 6to4 relays forward to the IPv4 address inside.
   if (first === 0x64 && second === 0xff9b) {
     return third === 1 || embedsIpv4(groups[6], groups[7]);
