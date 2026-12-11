@@ -22,22 +22,46 @@ function isPrimitive(value: unknown): value is Primitive {
   );
 }
 
+// JSON.parse turns 12345678901234567890 into 12345678901234567000, so each
+// number is carried through the parse as its own text.
+const NUMBER_MARK = "\u0000number:";
+const JSON_TOKEN = /"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
+
+function keepNumberText(text: string) {
+  return text.replace(JSON_TOKEN, (token) =>
+    token.startsWith('"') ? token : JSON.stringify(NUMBER_MARK + token),
+  );
+}
+
+function restoreNumberText<T>(value: T): T {
+  return (
+    typeof value === "string" && value.startsWith(NUMBER_MARK)
+      ? value.slice(NUMBER_MARK.length)
+      : value
+  ) as T;
+}
+
 function readCollection(value: string, type: string | undefined) {
   const text = value.trim();
   const opener = type === "array" ? "[" : type === "object" ? "{" : "";
-  if (!opener || !text.startsWith(opener)) return null;
+  if (!opener || !text.startsWith(opener) || text.includes("\\u0000"))
+    return null;
   let parsed: unknown;
   try {
-    parsed = JSON.parse(text);
+    parsed = JSON.parse(keepNumberText(text));
   } catch {
     return null;
   }
   // Nested values have no defined serialization: leave those as typed.
   if (Array.isArray(parsed))
-    return type === "array" && parsed.every(isPrimitive) ? parsed : null;
+    return type === "array" && parsed.every(isPrimitive)
+      ? parsed.map(restoreNumberText)
+      : null;
   if (typeof parsed === "object" && parsed !== null && type === "object") {
     const entries = Object.entries(parsed);
-    return entries.every(([, item]) => isPrimitive(item)) ? entries : null;
+    return entries.every(([, item]) => isPrimitive(item))
+      ? entries.map(([key, item]) => [key, restoreNumberText(item)] as const)
+      : null;
   }
   return null;
 }

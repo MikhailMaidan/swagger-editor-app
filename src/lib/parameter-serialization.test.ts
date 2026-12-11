@@ -74,6 +74,21 @@ describe("parameter serialization", () => {
     ).toEqual([{ location: "path", name: "color", value: expected }]);
   });
 
+  it("sends numbers as typed, including ones a double cannot hold", () => {
+    expect(
+      values(query("array"), '[12345678901234567890, 1.50, -0.0, 2e3, "7 8"]'),
+    ).toEqual([
+      "color=12345678901234567890",
+      "color=1.50",
+      "color=-0.0",
+      "color=2e3",
+      "color=7 8",
+    ]);
+    expect(
+      values(query("object", { explode: false }), '{"id": 9007199254740993}'),
+    ).toEqual(["color=id,9007199254740993"]);
+  });
+
   it("joins header arrays and splits exploded cookies", () => {
     expect(
       values({ location: "header", name: "X-Ids", type: "array" }, "[1, 2]"),
