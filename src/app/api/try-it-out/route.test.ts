@@ -642,6 +642,16 @@ describe("try-it-out route", () => {
 
         const text = await send({ method: "POST" });
         expect(text).not.toHaveProperty("bodyBase64");
+
+        // A body-less response, such as a HEAD, is not a binary download.
+        fetchMock.mockImplementation(
+          async () =>
+            new Response(null, {
+              headers: { "content-type": "image/png" },
+              status: 304,
+            }),
+        );
+        expect(await send({})).not.toHaveProperty("bodyBase64");
       } finally {
         fetchMock.mockRestore();
       }

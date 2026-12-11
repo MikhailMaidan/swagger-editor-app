@@ -365,7 +365,11 @@ async function executeServerRequest({
   } else {
     const bytes = await response.arrayBuffer();
     body = responseDecoder(response).decode(bytes);
-    if (isBinaryContentType(response.headers.get("content-type"))) {
+    // An empty body (HEAD, 204, 304) has nothing to save, whatever its type.
+    if (
+      bytes.byteLength > 0 &&
+      isBinaryContentType(response.headers.get("content-type"))
+    ) {
       bodyBase64 = Buffer.from(bytes).toString("base64");
       bodySize = bytes.byteLength;
     }
