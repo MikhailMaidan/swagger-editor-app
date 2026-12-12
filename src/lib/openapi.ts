@@ -488,25 +488,9 @@ function readExamplesMapValue(
   return undefined;
 }
 
-/** Like readFirstFormattedExample, on one line: the value goes in a URL. */
-function readCompactExample(...values: unknown[]) {
+function readParameterExample(...values: unknown[]) {
   for (const value of values) {
-    const example =
-      value === undefined || typeof value === "string"
-        ? (value ?? "")
-        : JSON.stringify(value);
-
-    if (example) {
-      return example;
-    }
-  }
-
-  return "";
-}
-
-function readFirstFormattedExample(...values: unknown[]) {
-  for (const value of values) {
-    const example = formatExample(value);
+    const example = value === undefined ? "" : formatParameterOption(value);
 
     if (example) {
       return example;
@@ -623,6 +607,8 @@ function readNonNegativeInteger(value: unknown) {
     : undefined;
 }
 
+/** A parameter value on one line: it goes into a URL or a header, where the
+ * line breaks of pretty-printed JSON are sent as data or rejected. */
 function formatParameterOption(value: unknown) {
   if (typeof value === "string") {
     return value;
@@ -636,7 +622,7 @@ function formatParameterOption(value: unknown) {
     return String(value);
   }
 
-  return formatExample(value);
+  return JSON.stringify(value);
 }
 
 /**
@@ -713,24 +699,17 @@ function normalizeParameters(
     parameters.push({
       description: readString(parameter.description),
       enumValues: enumValues.length > 0 ? enumValues : undefined,
-      example: contentEntry
-        ? readCompactExample(
-            parameter.example,
-            readExamplesMapValue(parameter.examples, rootSchema),
-            contentEntry.example,
-            readExamplesMapValue(contentEntry.examples, rootSchema),
-            parameterSchema.example,
-            schemaDefault,
-          )
-        : readFirstFormattedExample(
-            parameter.example,
-            readExamplesMapValue(parameter.examples, rootSchema),
-            parameterSchema.example,
-            Array.isArray(parameterSchema.examples)
-              ? parameterSchema.examples[0]
-              : undefined,
-            schemaDefault,
-          ),
+      example: readParameterExample(
+        parameter.example,
+        readExamplesMapValue(parameter.examples, rootSchema),
+        contentEntry?.example,
+        readExamplesMapValue(contentEntry?.examples, rootSchema),
+        parameterSchema.example,
+        Array.isArray(parameterSchema.examples)
+          ? parameterSchema.examples[0]
+          : undefined,
+        schemaDefault,
+      ),
       exclusiveMaximum: readExclusiveBound(
         parameterSchema.exclusiveMaximum,
         parameterSchema.maximum,

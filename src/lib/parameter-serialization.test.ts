@@ -214,7 +214,7 @@ paths:
     const examples = parsed.value.endpoints[0].parameters.map(
       (parameter) => parameter.example,
     );
-    expect(examples).toEqual(["[\n  4,\n  5\n]", "en", "2"]);
+    expect(examples).toEqual(["[4,5]", "en", "2"]);
   });
 
   it("reads nullable unions as their one concrete schema", async () => {
@@ -236,8 +236,29 @@ paths:
     if (!parsed.ok) throw new Error(parsed.error);
     const [limit, ids, either] = parsed.value.endpoints[0].parameters;
     expect(limit).toMatchObject({ example: "", minimum: 1, type: "integer" });
-    expect(ids).toMatchObject({ example: "[\n  1,\n  2\n]", type: "array" });
+    expect(ids).toMatchObject({ example: "[1,2]", type: "array" });
     expect(either).toMatchObject({ type: "" });
+  });
+
+  it("writes object examples and enum options on one line", async () => {
+    const { parseOpenApiSchema } = await import("./openapi");
+    const parsed = parseOpenApiSchema(`openapi: 3.0.3
+info: { title: T, version: '1' }
+paths:
+  /a:
+    get:
+      parameters:
+        - { name: X-Filter, in: header, schema: { type: object }, example: { a: { b: 1 } } }
+        - { name: range, in: query, schema: { enum: [[1, 2], [3, 4]] } }
+      responses: { '200': { description: OK } }
+`);
+    if (!parsed.ok) throw new Error(parsed.error);
+    const [filter, range] = parsed.value.endpoints[0].parameters;
+    expect(filter.example).toBe('{"a":{"b":1}}');
+    expect(range.enumValues).toEqual(["[1,2]", "[3,4]"]);
+    // Nested values stay as typed, so the header must be valid as it is.
+    const [sent] = serializeParameter(filter, filter.example);
+    expect(() => new Headers([[sent.name, sent.value]])).not.toThrow();
   });
 
   it("keeps the fields on parsed parameters", async () => {
