@@ -639,6 +639,36 @@ function formatParameterOption(value: unknown) {
   return formatExample(value);
 }
 
+/**
+ * "X or null" written as anyOf/oneOf, as Pydantic writes optional values,
+ * reads as X: its type, constraints and enum apply to any value sent.
+ */
+function unwrapNullableUnion(
+  schema: Record<string, unknown>,
+  rootSchema: Record<string, unknown>,
+): Record<string, unknown> {
+  for (const keyword of ["anyOf", "oneOf"]) {
+    const branches = schema[keyword];
+
+    if (schema.type !== undefined || !Array.isArray(branches)) {
+      continue;
+    }
+
+    const concrete = branches
+      .filter(isRecord)
+      .map((branch) => resolveLocalReference(rootSchema, branch))
+      .filter((branch) => branch.type !== "null");
+
+    if (branches.length === 2 && concrete.length === 1) {
+      const outer = { ...schema };
+      delete outer[keyword];
+      return { ...concrete[0], ...outer };
+    }
+  }
+
+  return schema;
+}
+
 function normalizeParameters(
   value: unknown,
   rootSchema: Record<string, unknown>,
@@ -670,10 +700,12 @@ function normalizeParameters(
       : contentEntry && isRecord(contentEntry.schema)
         ? contentEntry.schema
         : parameter;
-    const parameterSchema = resolveLocalReference(
+    const parameterSchema = unwrapNullableUnion(
+      resolveLocalReference(rootSchema, rawParameterSchema),
       rootSchema,
-      rawParameterSchema,
     );
+    // A null default means "leave it out", not the text "null".
+    const schemaDefault = parameterSchema.default ?? undefined;
     const enumValues = Array.isArray(parameterSchema.enum)
       ? Array.from(new Set(parameterSchema.enum.map(formatParameterOption)))
       : [];
@@ -688,7 +720,7 @@ function normalizeParameters(
             contentEntry.example,
             readExamplesMapValue(contentEntry.examples, rootSchema),
             parameterSchema.example,
-            parameterSchema.default,
+            schemaDefault,
           )
         : readFirstFormattedExample(
             parameter.example,
@@ -697,7 +729,7 @@ function normalizeParameters(
             Array.isArray(parameterSchema.examples)
               ? parameterSchema.examples[0]
               : undefined,
-            parameterSchema.default,
+            schemaDefault,
           ),
       exclusiveMaximum: readExclusiveBound(
         parameterSchema.exclusiveMaximum,

@@ -2201,8 +2201,9 @@ function EndpointCardComponent({
                 </p>
                 {mockResult.requestValues.length > 0 ? (
                   <ul className="mt-2 space-y-1 font-medium text-[color:var(--color-brand-muted)]">
-                    {mockResult.requestValues.map((requestValue) => (
-                      <li key={requestValue.label}>
+                    {mockResult.requestValues.map((requestValue, index) => (
+                      // An array parameter repeats its name, once per item.
+                      <li key={`${requestValue.label}:${index}`}>
                         {requestValue.label}: {requestValue.value}
                       </li>
                     ))}

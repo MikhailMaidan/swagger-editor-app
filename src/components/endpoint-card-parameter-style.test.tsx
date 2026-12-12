@@ -36,6 +36,7 @@ paths:
   const fetchMock = vi
     .spyOn(globalThis, "fetch")
     .mockResolvedValue(new Response(null, { status: 400 }));
+  const consoleError = vi.spyOn(console, "error");
 
   try {
     render(
@@ -62,7 +63,11 @@ paths:
       { location: "query", name: "tag", value: "sale" },
       { location: "query", name: "filter[size]", value: "M" },
     ]);
+    // Both "tag" rows are listed, without React complaining about their keys.
+    expect(await screen.findAllByText(/tag: (new|sale)$/)).toHaveLength(2);
+    expect(consoleError).not.toHaveBeenCalled();
   } finally {
+    consoleError.mockRestore();
     fetchMock.mockRestore();
   }
 });

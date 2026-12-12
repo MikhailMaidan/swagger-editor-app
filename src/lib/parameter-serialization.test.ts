@@ -217,6 +217,29 @@ paths:
     expect(examples).toEqual(["[\n  4,\n  5\n]", "en", "2"]);
   });
 
+  it("reads nullable unions as their one concrete schema", async () => {
+    const { parseOpenApiSchema } = await import("./openapi");
+    const parsed = parseOpenApiSchema(`openapi: 3.1.0
+info: { title: T, version: '1' }
+components:
+  schemas:
+    Ids: { type: array, items: { type: integer }, example: [1, 2] }
+paths:
+  /a:
+    get:
+      parameters:
+        - { name: limit, in: query, schema: { anyOf: [{ type: integer, minimum: 1 }, { type: 'null' }], default: null } }
+        - { name: ids, in: query, schema: { oneOf: [{ type: 'null' }, { \$ref: '#/components/schemas/Ids' }] } }
+        - { name: either, in: query, schema: { anyOf: [{ type: integer }, { type: string }] } }
+      responses: { '200': { description: OK } }
+`);
+    if (!parsed.ok) throw new Error(parsed.error);
+    const [limit, ids, either] = parsed.value.endpoints[0].parameters;
+    expect(limit).toMatchObject({ example: "", minimum: 1, type: "integer" });
+    expect(ids).toMatchObject({ example: "[\n  1,\n  2\n]", type: "array" });
+    expect(either).toMatchObject({ type: "" });
+  });
+
   it("keeps the fields on parsed parameters", async () => {
     const { parseOpenApiSchema } = await import("./openapi");
     const parsed = parseOpenApiSchema(`openapi: 3.0.3
