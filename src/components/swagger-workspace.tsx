@@ -79,6 +79,7 @@ import {
 import { ApiTransformPanel } from "@/components/api-transform-panel";
 import { OverlayStudioPanel } from "@/components/overlay-studio-panel";
 import { McpStudioPanel } from "@/components/mcp-studio-panel";
+import { ContractGuardPanel } from "@/components/contract-guard-panel";
 import { NodeMockServerPanel } from "@/components/node-mock-server-panel";
 import { SmokeTestExportPanel } from "@/components/smoke-test-export-panel";
 import { HarInspectorPanel } from "@/components/har-inspector-panel";
@@ -2186,6 +2187,7 @@ export function SwaggerWorkspace({
           label: "overlay.title",
         },
         { group: "design", id: "workspace-tool-mcp", label: "mcp.title" },
+        { group: "testing", id: "workspace-tool-guard", label: "guard.title" },
         ...(upgradeSource
           ? [
               {
@@ -2581,6 +2583,7 @@ export function SwaggerWorkspace({
           label: "overlay.title",
         },
         { group: "design", id: "workspace-tool-mcp", label: "mcp.title" },
+        { group: "testing", id: "workspace-tool-guard", label: "guard.title" },
         {
           group: "design",
           id: "workspace-tool-discovery",
@@ -3690,6 +3693,14 @@ export function SwaggerWorkspace({
           tabIndex={-1}
         >
           <McpStudioPanel getSchemaText={toolHandlers.getSchemaText} />
+        </div>
+
+        <div
+          className="workspace-tool scroll-mt-40 outline-none"
+          id="workspace-tool-guard"
+          tabIndex={-1}
+        >
+          <ContractGuardPanel getSchemaText={toolHandlers.getSchemaText} />
         </div>
 
         {parseResult.ok && upgradeSource ? (

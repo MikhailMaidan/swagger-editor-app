@@ -68,7 +68,7 @@ const text = (value: unknown) =>
   typeof value === "string" ? value.trim() : "";
 
 /** Follows local $ref chains of a parameter, body or security object. */
-function resolve(root: Json, value: unknown): Json {
+export function resolve(root: Json, value: unknown): Json {
   let current = object(value);
   const seen = new Set<string>();
   while (typeof current.$ref === "string" && current.$ref.startsWith("#/")) {
@@ -119,7 +119,12 @@ function claimName(wanted: string, taken: Set<string>) {
  * Converts OpenAPI schemas to self-contained JSON Schema: referenced
  * components move into $defs, so recursive models stay finite.
  */
-function createSchemaConverter(root: Json, issues: Set<McpIssueCode>) {
+export function createSchemaConverter(
+  root: Json,
+  issues: Set<McpIssueCode>,
+  // Properties a message in this direction must not carry.
+  omit: "readOnly" | "writeOnly" = "readOnly",
+) {
   const defs: Json = Object.create(null) as Json;
   const names = new Map<string, string>();
   const taken = new Set<string>();
@@ -154,8 +159,8 @@ function createSchemaConverter(root: Json, issues: Set<McpIssueCode>) {
       if (SCHEMA_MAPS.has(key))
         result[key] = Object.fromEntries(
           Object.entries(object(item))
-            // The server sets these; a request must not carry them.
-            .filter(([, child]) => object(child).readOnly !== true)
+            // readOnly values are the server's, writeOnly ones the client's.
+            .filter(([, child]) => object(child)[omit] !== true)
             .map(([name, child]) => [name, convert(child, depth + 1)]),
         );
       else if (SCHEMA_LISTS.has(key) && Array.isArray(item))
@@ -289,7 +294,7 @@ function serializationOf(parameter: Json, location: McpParameter["in"]) {
 }
 
 /** A Swagger 2.0 non-body parameter carries its schema keywords itself. */
-function swaggerSchema(parameter: Json) {
+export function swaggerSchema(parameter: Json) {
   const schema: Json = {};
   for (const key of [
     "type",
