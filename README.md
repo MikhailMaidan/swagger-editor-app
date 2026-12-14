@@ -129,6 +129,7 @@ Next.js, React, TypeScript, and Tailwind CSS.
 - Multiword search across request-history fields and saved-schema metadata (for example, `GET users 200` or `billing json 2.4`), combined with existing filters
 - Escape clears request-history, saved-schema, HAR traffic, test-plan, and response-explorer searches while preserving other filters and keyboard focus
 - Server-rendered history analytics in English and Russian
+- [MCP Studio](docs/mcp-studio.md): turn the API into Model Context Protocol tools and download a dependency-free server that lets AI assistants call it, read-only unless writes are enabled
 
 ## Local Setup
 

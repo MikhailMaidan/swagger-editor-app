@@ -78,6 +78,7 @@ import {
 } from "@/lib/oauth-request-auth";
 import { ApiTransformPanel } from "@/components/api-transform-panel";
 import { OverlayStudioPanel } from "@/components/overlay-studio-panel";
+import { McpStudioPanel } from "@/components/mcp-studio-panel";
 import { NodeMockServerPanel } from "@/components/node-mock-server-panel";
 import { SmokeTestExportPanel } from "@/components/smoke-test-export-panel";
 import { HarInspectorPanel } from "@/components/har-inspector-panel";
@@ -2184,6 +2185,7 @@ export function SwaggerWorkspace({
           id: "workspace-tool-overlay",
           label: "overlay.title",
         },
+        { group: "design", id: "workspace-tool-mcp", label: "mcp.title" },
         ...(upgradeSource
           ? [
               {
@@ -2578,6 +2580,7 @@ export function SwaggerWorkspace({
           id: "workspace-tool-overlay",
           label: "overlay.title",
         },
+        { group: "design", id: "workspace-tool-mcp", label: "mcp.title" },
         {
           group: "design",
           id: "workspace-tool-discovery",
@@ -3679,6 +3682,14 @@ export function SwaggerWorkspace({
             getSchemaText={toolHandlers.getSchemaText}
             onApply={toolHandlers.applyDocument}
           />
+        </div>
+
+        <div
+          className="workspace-tool scroll-mt-40 outline-none"
+          id="workspace-tool-mcp"
+          tabIndex={-1}
+        >
+          <McpStudioPanel getSchemaText={toolHandlers.getSchemaText} />
         </div>
 
         {parseResult.ok && upgradeSource ? (
