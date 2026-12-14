@@ -1,6 +1,7 @@
 import type { EndpointParameter } from "./openapi";
 import { INT32_MAX, INT32_MIN, checkStringFormat } from "./example-validation";
 import { isMultipleOf } from "./number-constraints";
+import { serializeParameter } from "./parameter-serialization";
 import { getSelectedCharacterCount } from "./text-stats";
 
 const DECIMAL_NUMBER_PATTERN =
@@ -89,11 +90,19 @@ export function getMissingRequiredParameterKeys(
   const fallbackValues = createFallbackValueMap(fallbackParameters);
 
   return parameters
-    .filter(
-      (parameter) =>
-        parameter.required &&
-        !getEffectiveParameterValue(parameter, values, fallbackValues),
-    )
+    .filter((parameter) => {
+      if (!parameter.required) {
+        return false;
+      }
+
+      const value = getEffectiveParameterValue(
+        parameter,
+        values,
+        fallbackValues,
+      );
+      // An empty array or object serializes to nothing, so it is not sent.
+      return !value || serializeParameter(parameter, value).length === 0;
+    })
     .map(getRequestParameterKey);
 }
 

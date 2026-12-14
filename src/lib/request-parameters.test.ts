@@ -53,6 +53,32 @@ describe("request parameter helpers", () => {
     ]);
   });
 
+  it("treats an empty array or object as missing, since nothing is sent", () => {
+    const required = (name: string, type: string): EndpointParameter => ({
+      description: "",
+      example: "",
+      location: "query",
+      name,
+      required: true,
+      type,
+    });
+    const list = [
+      required("ids", "array"),
+      required("filter", "object"),
+      required("tags", "array"),
+      required("text", "string"),
+    ];
+
+    expect(
+      getMissingRequiredParameterKeys(list, {
+        "query:ids": "[]",
+        "query:filter": "{}",
+        "query:tags": "[1]",
+        "query:text": "[]",
+      }),
+    ).toEqual(["query:ids", "query:filter"]);
+  });
+
   it("allows a shared environment header to satisfy a required header", () => {
     expect(
       getMissingRequiredParameterKeys(parameters, { "path:id": "42" }, [
@@ -233,7 +259,12 @@ describe("request parameter helpers", () => {
     [
       "OpenAPI 3.0 boolean flags",
       "3.0.3",
-      { minimum: 0, exclusiveMinimum: true, maximum: 100, exclusiveMaximum: true },
+      {
+        minimum: 0,
+        exclusiveMinimum: true,
+        maximum: 100,
+        exclusiveMaximum: true,
+      },
     ],
     [
       "OpenAPI 3.1 numeric bounds",
