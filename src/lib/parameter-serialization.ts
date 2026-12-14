@@ -112,8 +112,10 @@ export function serializeParameter(
           }));
     case "spaceDelimited":
     case "pipeDelimited":
-      if (location !== "query") return asTyped;
-      if (explode && isArray)
+      // OpenAPI 3 allows these in the query only, but Swagger 2.0 also has
+      // ssv and pipes for paths and headers.
+      if (location === "cookie") return asTyped;
+      if (explode && isArray && location === "query")
         return flat.map((item) => ({ location, name, value: item }));
       return one(flat.join(style === "spaceDelimited" ? " " : "|"));
     case "deepObject":
@@ -160,8 +162,10 @@ export function readParameterSerialization(
         : "csv";
     const mapped = COLLECTION_FORMATS[format];
     if (!mapped) return {};
+    // Only csv and multi differ there: form is a query and cookie style.
     const style =
-      parameter.in === "path" || parameter.in === "header"
+      mapped[0] === "form" &&
+      (parameter.in === "path" || parameter.in === "header")
         ? "simple"
         : mapped[0];
     return { explode: mapped[1], style };

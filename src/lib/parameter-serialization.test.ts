@@ -261,6 +261,29 @@ paths:
     expect(() => new Headers([[sent.name, sent.value]])).not.toThrow();
   });
 
+  it("keeps Swagger 2.0 delimiters in headers and paths", () => {
+    for (const [location, collectionFormat, expected] of [
+      ["header", "pipes", "a|b"],
+      ["path", "ssv", "a b"],
+      ["header", "csv", "a,b"],
+      ["path", "multi", "a,b"],
+    ] as const) {
+      const parameter = {
+        location,
+        name: "ids",
+        type: "array",
+        ...readParameterSerialization({
+          in: location,
+          type: "array",
+          collectionFormat,
+        }),
+      };
+      expect(serializeParameter(parameter, '["a", "b"]')).toEqual([
+        { location, name: "ids", value: expected },
+      ]);
+    }
+  });
+
   it("keeps the fields on parsed parameters", async () => {
     const { parseOpenApiSchema } = await import("./openapi");
     const parsed = parseOpenApiSchema(`openapi: 3.0.3
