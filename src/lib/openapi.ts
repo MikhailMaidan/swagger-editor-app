@@ -704,6 +704,8 @@ function normalizeParameters(
         readExamplesMapValue(parameter.examples, rootSchema),
         contentEntry?.example,
         readExamplesMapValue(contentEntry?.examples, rootSchema),
+        // Swagger 2.0 has no parameter example, so documents use this.
+        parameter["x-example"],
         parameterSchema.example,
         Array.isArray(parameterSchema.examples)
           ? parameterSchema.examples[0]

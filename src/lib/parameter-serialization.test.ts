@@ -284,6 +284,26 @@ paths:
     }
   });
 
+  it("prefills Swagger 2.0 parameters from x-example", async () => {
+    const { parseOpenApiSchema } = await import("./openapi");
+    const parsed = parseOpenApiSchema(`swagger: '2.0'
+info: { title: T, version: '1' }
+paths:
+  /a:
+    get:
+      parameters:
+        - { name: id, in: query, type: integer, x-example: 7, default: 1 }
+        - { name: tags, in: query, type: array, items: { type: string }, x-example: [a, b] }
+      responses: { '200': { description: OK } }
+`);
+    if (!parsed.ok) throw new Error(parsed.error);
+    const [id, tags] = parsed.value.endpoints[0].parameters;
+    expect(id.example).toBe("7");
+    expect(serializeParameter(tags, tags.example)).toEqual([
+      { location: "query", name: "tags", value: "a,b" },
+    ]);
+  });
+
   it("keeps the fields on parsed parameters", async () => {
     const { parseOpenApiSchema } = await import("./openapi");
     const parsed = parseOpenApiSchema(`openapi: 3.0.3
