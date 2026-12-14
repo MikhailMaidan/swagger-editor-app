@@ -81,6 +81,7 @@ import { OverlayStudioPanel } from "@/components/overlay-studio-panel";
 import { McpStudioPanel } from "@/components/mcp-studio-panel";
 import { ContractGuardPanel } from "@/components/contract-guard-panel";
 import { ApiLifecyclePanel } from "@/components/api-lifecycle-panel";
+import { AdminConsolePanel } from "@/components/admin-console-panel";
 import { NodeMockServerPanel } from "@/components/node-mock-server-panel";
 import { SmokeTestExportPanel } from "@/components/smoke-test-export-panel";
 import { HarInspectorPanel } from "@/components/har-inspector-panel";
@@ -2190,6 +2191,11 @@ export function SwaggerWorkspace({
         { group: "design", id: "workspace-tool-mcp", label: "mcp.title" },
         { group: "testing", id: "workspace-tool-guard", label: "guard.title" },
         {
+          group: "export",
+          id: "workspace-tool-console",
+          label: "console.title",
+        },
+        {
           group: "quality",
           id: "workspace-tool-lifecycle",
           label: "lifecycle.title",
@@ -2590,6 +2596,11 @@ export function SwaggerWorkspace({
         },
         { group: "design", id: "workspace-tool-mcp", label: "mcp.title" },
         { group: "testing", id: "workspace-tool-guard", label: "guard.title" },
+        {
+          group: "export",
+          id: "workspace-tool-console",
+          label: "console.title",
+        },
         {
           group: "quality",
           id: "workspace-tool-lifecycle",
@@ -3712,6 +3723,14 @@ export function SwaggerWorkspace({
           tabIndex={-1}
         >
           <ContractGuardPanel getSchemaText={toolHandlers.getSchemaText} />
+        </div>
+
+        <div
+          className="workspace-tool scroll-mt-40 outline-none"
+          id="workspace-tool-console"
+          tabIndex={-1}
+        >
+          <AdminConsolePanel getSchemaText={toolHandlers.getSchemaText} />
         </div>
 
         <div

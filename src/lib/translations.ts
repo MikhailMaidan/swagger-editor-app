@@ -18,6 +18,7 @@ import { overlayTranslations } from "./overlay-translations";
 import { mcpTranslations } from "./mcp-translations";
 import { guardTranslations } from "./guard-translations";
 import { lifecycleTranslations } from "./lifecycle-translations";
+import { consoleTranslations } from "./console-translations";
 import { signatureTranslations } from "./signature-translations";
 import { syncTranslations } from "./sync-translations";
 import { sloTranslations } from "./slo-translations";
@@ -58,6 +59,7 @@ export const translations = {
     ...mcpTranslations.en,
     ...guardTranslations.en,
     ...lifecycleTranslations.en,
+    ...consoleTranslations.en,
     ...signatureTranslations.en,
     ...syncTranslations.en,
     ...sloTranslations.en,
@@ -5365,6 +5367,7 @@ export const translations = {
     ...mcpTranslations.ru,
     ...guardTranslations.ru,
     ...lifecycleTranslations.ru,
+    ...consoleTranslations.ru,
     ...signatureTranslations.ru,
     ...syncTranslations.ru,
     ...sloTranslations.ru,

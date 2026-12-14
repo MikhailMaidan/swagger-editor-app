@@ -132,6 +132,7 @@ Next.js, React, TypeScript, and Tailwind CSS.
 - [MCP Studio](docs/mcp-studio.md): turn the API into Model Context Protocol tools and download a dependency-free server that lets AI assistants call it, read-only unless writes are enabled
 - [Contract Guard](docs/contract-guard.md): export a dependency-free reverse proxy that reports or blocks requests and responses that break the contract, and try the same rules on a HAR recording first
 - [API Lifecycle](docs/api-lifecycle.md): map access logs onto the API, find undocumented and unused endpoints, and plan deprecations with standard headers, a spec patch and a client notice
+- [Admin Console Builder](docs/admin-console.md): turn the API into a downloadable back office with record tables and schema-generated forms, read-only unless changes are enabled
 
 ## Local Setup
 
