@@ -162,21 +162,20 @@ describe("request preview download cleanup", () => {
     ).toBe('"\\u00e9 \\ud83d\\ude00"');
   });
 
-  it("releases the temporary URL when creating the download link fails", () => {
-    const error = new Error("link creation blocked");
+  it("reports failure and releases the temporary URL when creating the download link fails", () => {
     vi.spyOn(document, "createElement").mockImplementationOnce(() => {
-      throw error;
+      throw new Error("link creation blocked");
     });
-    expect(() =>
+    expect(
       downloadRequestPreviewFile("curl example.test", "curl", "GET", "/"),
-    ).toThrow(error);
+    ).toBe(false);
     expect(revokeObjectURL).toHaveBeenCalledExactlyOnceWith(
       "blob:request-preview",
     );
   });
 
   it.each([false, true])(
-    "preserves the download outcome when URL cleanup throws (click fails: %s)",
+    "preserves the download result when URL cleanup throws (click fails: %s)",
     (clickFails) => {
       const error = new Error("download click blocked");
       const click = vi
@@ -189,12 +188,20 @@ describe("request preview download cleanup", () => {
       });
       const download = () =>
         downloadRequestPreviewFile("fetch('/users')", "fetch", "GET", "/users");
-      if (clickFails) expect(download).toThrow(error);
-      else expect(download).not.toThrow();
+      expect(download()).toBe(!clickFails);
       expect(click).toHaveBeenCalledTimes(1);
       expect(revokeObjectURL).toHaveBeenCalledExactlyOnceWith(
         "blob:request-preview",
       );
     },
   );
+
+  it("returns failure when the browser download APIs are unavailable", () => {
+    vi.stubGlobal("URL", undefined);
+
+    expect(
+      downloadRequestPreviewFile("curl example.test", "curl", "GET", "/"),
+    ).toBe(false);
+    expect(createObjectURL).not.toHaveBeenCalled();
+  });
 });

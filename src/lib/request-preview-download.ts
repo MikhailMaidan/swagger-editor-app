@@ -75,26 +75,41 @@ export function downloadRequestPreviewFile(
   method: string,
   path: string,
 ) {
-  const { contentType, fileName } = getRequestPreviewDownloadMetadata(
-    format,
-    method,
-    path,
-  );
-  const fileContent = encodeForFile(content, format);
-  const objectUrl = URL.createObjectURL(
-    new Blob([fileContent], { type: contentType }),
-  );
+  let objectUrl = "";
+
   try {
+    if (
+      typeof document === "undefined" ||
+      typeof URL === "undefined" ||
+      typeof URL.createObjectURL !== "function"
+    ) {
+      return false;
+    }
+
+    const { contentType, fileName } = getRequestPreviewDownloadMetadata(
+      format,
+      method,
+      path,
+    );
+    const fileContent = encodeForFile(content, format);
+    objectUrl = URL.createObjectURL(
+      new Blob([fileContent], { type: contentType }),
+    );
     const link = document.createElement("a");
 
     link.href = objectUrl;
     link.download = fileName;
     link.click();
+    return true;
+  } catch {
+    return false;
   } finally {
-    try {
-      URL.revokeObjectURL(objectUrl);
-    } catch {
-      // Cleanup must not mask a download failure or turn success into an error.
+    if (objectUrl) {
+      try {
+        URL.revokeObjectURL(objectUrl);
+      } catch {
+        // Cleanup must not mask a download failure or turn success into an error.
+      }
     }
   }
 }

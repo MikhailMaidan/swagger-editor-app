@@ -841,23 +841,17 @@ function EndpointCardComponent({
   }
 
   function handleDownloadRequestCode() {
-    let status: "success" | "error" = "success";
-
-    try {
-      downloadRequestPreviewFile(
-        currentRequestCode,
-        requestCodeFormat,
-        endpoint.method,
-        endpoint.path,
-      );
-    } catch {
-      status = "error";
-    }
+    const downloaded = downloadRequestPreviewFile(
+      currentRequestCode,
+      requestCodeFormat,
+      endpoint.method,
+      endpoint.path,
+    );
 
     setRequestCodeDownloadFeedback({
       code: currentRequestCode,
       format: requestCodeFormat,
-      status,
+      status: downloaded ? "success" : "error",
     });
   }
 
