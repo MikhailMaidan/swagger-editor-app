@@ -37,7 +37,10 @@ function readLink(value: string) {
   // It is written inside <…> of a header, which these would break out of.
   if (link && (!/^(https?:\/\/|\/)/i.test(link) || /[\s<>"\\]/.test(link)))
     throw new SunsetError("link");
-  return link;
+  // Header values are ASCII; existing %XX escapes are left as they are.
+  return link.replace(/[^\x21-\x7e]+/gu, (text) =>
+    encodeURIComponent(text.toWellFormed()),
+  );
 }
 
 /** RFC 9745 Deprecation, RFC 8594 Sunset and the matching Link relations. */

@@ -59,11 +59,27 @@ type Json = Record<string, unknown>;
 const pick = (record: Json, names: string[]) => {
   for (const name of names) {
     const value = record[name];
-    if (typeof value === "number" || (typeof value === "string" && value))
+    // Servers write "-" for a variable that has no value.
+    if (
+      typeof value === "number" ||
+      (typeof value === "string" && value && value !== "-")
+    )
       return value;
   }
   return undefined;
 };
+
+function readTime(value: string | number | undefined) {
+  // Nginx JSON formats often quote epoch times, such as "$msec".
+  const epoch =
+    typeof value === "string" && /^\d{9,}(\.\d+)?$/.test(value)
+      ? Number(value)
+      : value;
+  // Seconds until the year 5000, milliseconds beyond that.
+  if (typeof epoch === "number") return epoch < 1e11 ? epoch * 1000 : epoch;
+  const parsed = Date.parse(String(epoch));
+  return Number.isNaN(parsed) ? parseLogDate(String(epoch)) : parsed;
+}
 
 function readJsonLine(line: string): AccessEntry | null {
   let record: Json;
@@ -82,16 +98,9 @@ function readJsonLine(line: string): AccessEntry | null {
     "ts",
     "time_iso8601",
     "time_local",
+    "msec",
   ]);
-  const time =
-    typeof rawTime === "number"
-      ? // Seconds until the year 5000, milliseconds beyond that.
-        rawTime < 1e11
-        ? rawTime * 1000
-        : rawTime
-      : Number.isNaN(Date.parse(String(rawTime)))
-        ? parseLogDate(String(rawTime))
-        : Date.parse(String(rawTime));
+  const time = readTime(rawTime);
   const method = String(
     pick(record, ["method", "request_method"]) ?? request?.[1] ?? "",
   ).toUpperCase();
