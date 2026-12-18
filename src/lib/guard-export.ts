@@ -92,8 +92,12 @@ async function handle(request, response) {
   );
   outgoing.setTimeout(TIMEOUT, () => outgoing.destroy(new Error("timeout")));
   outgoing.on("error", () => {
-    if (response.headersSent) response.destroy();
+    if (response.headersSent || response.destroyed) response.destroy();
     else problem(response, 502, "The upstream API did not answer.", []);
+  });
+  // A client that leaves must not keep a stream open at the API.
+  response.on("close", () => {
+    if (!response.writableFinished) outgoing.destroy();
   });
   if (rest) {
     outgoing.write(data);

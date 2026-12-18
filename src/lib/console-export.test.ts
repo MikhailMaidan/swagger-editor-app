@@ -208,7 +208,14 @@ describe("admin console", () => {
 
   it("serves the page and forwards only same-origin API calls", async () => {
     const seen: http.IncomingMessage[] = [];
+    let released = () => {};
+    const closed = new Promise<void>((done) => (released = done));
     const api = http.createServer((request, response) => {
+      if (request.url === "/v1/live") {
+        response.write("data: 1\n\n");
+        response.on("close", released);
+        return;
+      }
       seen.push(request);
       response.end("ok");
     });
@@ -261,6 +268,12 @@ describe("admin console", () => {
       ].map((result) => result.status);
       expect(refused).toEqual([403, 403, 403, 404, 404]);
       expect(seen).toHaveLength(1);
+      // Leaving a live stream also closes it at the API.
+      const live = http.get(`${url}/api/live`, (response) =>
+        response.once("data", () => live.destroy()),
+      );
+      live.on("error", () => {});
+      await closed;
     } finally {
       child.kill();
       api.close();

@@ -692,6 +692,12 @@ export function checkResponse(
   const add = (code: string, at: string, message: string) =>
     violations.push({ code, severity: "error", at, message });
   const status = String(response.status);
+  // HTTP itself answers cache and range requests; documents rarely list these.
+  if (
+    (response.status === 304 || response.status === 206) &&
+    !own(operation.responses, status)
+  )
+    return violations;
   const key = [status, `${status[0]}XX`, "default"].find((candidate) =>
     own(operation.responses, candidate),
   );

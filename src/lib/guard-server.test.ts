@@ -48,7 +48,19 @@ paths:
 let directory: string;
 let upstream: string;
 const seen: string[] = [];
+let released: () => void;
 const api = createServer((request, response) => {
+  if (request.url === "/v1/live") {
+    // A stream that only ends when the other side hangs up.
+    response.writeHead(200, { "content-type": "text/event-stream" });
+    response.write("data: 1\n\n");
+    response.on("close", () => released());
+    return;
+  }
+  if (request.headers["if-none-match"] || request.headers.range) {
+    response.writeHead(request.headers.range ? 206 : 304);
+    return void response.end(request.headers.range ? "pl" : undefined);
+  }
   let body = "";
   request.on("data", (chunk) => (body += chunk));
   request.on("end", () => {
@@ -113,7 +125,7 @@ async function startGuard(env: Record<string, string>) {
       outgoing.on("error", reject);
       outgoing.end(body);
     });
-  return { child, send, log: () => log };
+  return { child, send, port, log: () => log };
 }
 
 const json = { "content-type": "application/json", "x-key": "s3cret" };
@@ -192,6 +204,35 @@ describe("exported Contract Guard proxy", () => {
       guard.child.kill();
     }
   }, 30_000);
+
+  it("does not block cached or partial answers", async () => {
+    const guard = await startGuard({ GUARD_RESPONSES: "block" });
+    try {
+      const get = (headers: Record<string, string>) =>
+        guard.send("GET", "/v1/orders/1", { "x-key": "k", ...headers });
+      expect((await get({ "if-none-match": '"a"' })).status).toBe(304);
+      expect((await get({ range: "bytes=0-1" })).status).toBe(206);
+      expect(guard.log()).not.toContain("unknown-status");
+    } finally {
+      guard.child.kill();
+    }
+  }, 30_000);
+
+  it("hangs up on the API when the client does", async () => {
+    const guard = await startGuard({});
+    try {
+      const closed = new Promise<void>((done) => (released = done));
+      const outgoing = httpRequest(
+        { host: "127.0.0.1", port: guard.port, path: "/v1/live" },
+        (response) => response.once("data", () => outgoing.destroy()),
+      );
+      outgoing.on("error", () => {});
+      outgoing.end();
+      await closed;
+    } finally {
+      guard.child.kill();
+    }
+  }, 10_000);
 
   it("ships the runtime that matches its source", () => {
     const check = spawnSync(

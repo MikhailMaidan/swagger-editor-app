@@ -88,7 +88,11 @@ const server = http.createServer((request, response) => {
     },
   );
   outgoing.setTimeout(30000, () => outgoing.destroy(new Error("timeout")));
-  outgoing.on("error", () => (response.headersSent ? response.destroy() : refuse(502, "The API did not answer.")));
+  outgoing.on("error", () => (response.headersSent || response.destroyed ? response.destroy() : refuse(502, "The API did not answer.")));
+  // A client that leaves must not keep a stream open at the API.
+  response.on("close", () => {
+    if (!response.writableFinished) outgoing.destroy();
+  });
   request.pipe(outgoing);
 });
 server.listen(Number(env.CONSOLE_PORT ?? 8788), "127.0.0.1", () => {
