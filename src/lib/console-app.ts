@@ -134,14 +134,24 @@ function createField(
       return Number.isNaN(Number(text)) || isBig(text) ? text : Number(text);
     };
   } else if (types.includes("string")) {
-    const input = node("input");
-    input.type = schema.format === "password" ? "password" : "text";
+    // A single-line input would silently drop the line breaks.
+    const input =
+      typeof initial === "string" && /[\r\n]/.test(initial)
+        ? node("textarea")
+        : node("input");
+    if (input instanceof HTMLInputElement)
+      input.type = schema.format === "password" ? "password" : "text";
     input.value = show(initial);
+    const rendered = input.value;
     control = input;
-    read = () =>
-      input.value === "" && (initial === undefined || initial === "")
+    read = () => {
+      // Untouched text goes back exactly, even "" or Windows line endings.
+      if (typeof initial === "string" && input.value === rendered)
+        return initial;
+      return input.value === "" && initial === undefined
         ? undefined
         : input.value;
+    };
   } else {
     const area = node("textarea");
     area.rows = 4;
@@ -505,7 +515,13 @@ export function mountConsole(
           const box = panel(`New in ${resource.title}`);
           box.append(
             form.element,
-            button("Create", () => void submit(create, form.read, load)),
+            button("Create", () => {
+              // A form left filled would create the record again.
+              void submit(create, form.read, async () => {
+                holder.textContent = "";
+                await load();
+              });
+            }),
           );
           holder.replaceChildren(box);
           box.focus();
