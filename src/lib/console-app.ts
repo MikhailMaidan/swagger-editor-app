@@ -39,7 +39,12 @@ export type ConsoleDeps = {
 
 type Json = Record<string, unknown>;
 type Result = { ok: boolean; status: number; data: unknown };
-type Field = { name: string; element: HTMLElement; read: () => unknown };
+type Field = {
+  name: string;
+  element: HTMLElement;
+  nullable: boolean;
+  read: () => unknown;
+};
 
 const MAX_ROWS = 200;
 const MAX_COLUMNS = 8;
@@ -104,8 +109,14 @@ function createField(
   required: boolean,
   initial: unknown,
 ): Field {
-  if (initial === null) initial = undefined;
+  const storedNull = initial === null;
+  if (storedNull) initial = undefined;
   const types = ([] as unknown[]).concat(schema.type ?? []);
+  const nullable =
+    types.includes("null") ||
+    ([] as unknown[])
+      .concat(schema.anyOf ?? [], schema.oneOf ?? [])
+      .some((option) => isMap(option) && option.type === "null");
   const choices = Array.isArray(schema.enum)
     ? schema.enum.filter((item) => item !== null)
     : types.includes("boolean")
@@ -115,6 +126,12 @@ function createField(
   let read: () => unknown;
 
   if (choices) {
+    // A stored value outside the list stays selected, not silently dropped.
+    if (
+      initial !== undefined &&
+      !choices.some((choice) => show(choice) === show(initial))
+    )
+      choices.push(initial);
     const select = node("select");
     select.append(node("option", "—"));
     choices.forEach((choice) => select.append(node("option", show(choice))));
@@ -171,7 +188,15 @@ function createField(
   control.name = name;
   const label = node("label", required ? `${name} *` : name, [control]);
   if (typeof schema.description === "string") label.title = schema.description;
-  return { name, element: label, read };
+  return {
+    name,
+    element: label,
+    nullable,
+    read: () => {
+      const value = read();
+      return value === undefined && storedNull && nullable ? null : value;
+    },
+  };
 }
 
 /** A form for an operation's parameters and body. */
@@ -242,15 +267,18 @@ function createForm(
       for (const field of bodyFields) {
         const value = field.read();
         // PATCH changes only what was edited.
-        if (
-          value !== undefined &&
-          !(
-            tool.method === "PATCH" &&
-            record &&
-            show(value) === show(record[field.name])
-          )
-        )
-          body[field.name] = value;
+        if (tool.method === "PATCH" && record) {
+          const before = record[field.name];
+          if (value === undefined && before !== undefined && before !== null) {
+            // Leaving it out would keep the old value and look like success.
+            if (!field.nullable)
+              throw new Error(`${field.name} cannot be cleared.`);
+            body[field.name] = null;
+            continue;
+          }
+          if (show(value) === show(before)) continue;
+        }
+        if (value !== undefined) body[field.name] = value;
       }
       if (Object.keys(body).length || needsBody) args.body = body;
     }

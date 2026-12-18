@@ -111,3 +111,106 @@ describe("admin console forms", () => {
     expect(document.body.textContent).not.toContain("New in Notes");
   });
 });
+
+describe("admin console empty and unusual values", () => {
+  const item = {
+    type: "object",
+    required: ["deletedAt"],
+    properties: {
+      deletedAt: { type: "string", nullable: true },
+      state: { type: "string", enum: ["on", "off"] },
+      count: { type: "integer" },
+      score: { type: "integer", nullable: true },
+    },
+  };
+  const content = { content: { "application/json": { schema: item } } };
+  const record = {
+    id: "1",
+    deletedAt: null,
+    state: "legacy",
+    count: 3,
+    score: 5,
+  };
+
+  function mountItem(method: "put" | "patch") {
+    const model = buildConsoleModel({
+      openapi: "3.0.3",
+      info: { title: "Items", version: "1" },
+      paths: {
+        "/items": { get: { responses: {} } },
+        "/items/{id}": {
+          parameters: [
+            {
+              name: "id",
+              in: "path",
+              required: true,
+              schema: { type: "string" },
+            },
+          ],
+          [method]: { requestBody: content, responses: {} },
+        },
+      },
+    });
+    const fetch = vi.fn(async (url: string, init: RequestInit) => {
+      if (init.method !== "GET") return new Response("{}");
+      return new Response(JSON.stringify([record]));
+    });
+    mountConsole(
+      document.body.appendChild(document.createElement("div")),
+      createConsoleConfig(model, {
+        baseUrl: "https://api.example.com",
+        readOnly: false,
+      }),
+      { fetch, confirm: () => true },
+    );
+    return () =>
+      fetch.mock.calls
+        .filter((call) => call[1].method !== "GET")
+        .map((call) => JSON.parse(call[1].body as string));
+  }
+
+  async function edit() {
+    press("Items");
+    press("Load");
+    await shown("1 rows.");
+    press("Open");
+    await shown("Edit");
+  }
+  const set = (name: string, value: string) => {
+    document.querySelector<HTMLInputElement>(`[name="${name}"]`)!.value = value;
+  };
+
+  it("keeps stored nulls and reports a value outside the choices", async () => {
+    const sent = mountItem("put");
+    await edit();
+    press("Save");
+    // The old value is not dropped without saying so.
+    await shown("body.state must be one of");
+    expect(sent()).toEqual([]);
+    const state = document.querySelector<HTMLSelectElement>('[name="state"]')!;
+    state.selectedIndex = 1;
+    press("Save");
+    await shown("Saved");
+    expect(sent()).toEqual([
+      { deletedAt: null, state: "on", count: 3, score: 5 },
+    ]);
+  });
+
+  it("sends only real changes, and null when a nullable field is cleared", async () => {
+    const sent = mountItem("patch");
+    await edit();
+    set("score", "");
+    press("Save");
+    await shown("Saved");
+    expect(sent()).toEqual([{ score: null }]);
+  });
+
+  it("says so when a field cannot be cleared", async () => {
+    const sent = mountItem("patch");
+    await edit();
+    set("count", "");
+    press("Save");
+    await shown("count cannot be cleared.");
+    expect(sent()).toEqual([]);
+  });
+});
