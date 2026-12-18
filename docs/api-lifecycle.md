@@ -13,8 +13,10 @@ Maps real traffic onto the document in the editor and helps retire operations.
 
 ## Log formats
 
-- Nginx and Apache common or combined format. A number after the user agent is
-  read as `$request_time` in seconds.
+- Nginx and Apache common or combined format, including Apache's virtual-host
+  prefix. Extra fields after the user agent, such as
+  `"$http_x_forwarded_for"`, are accepted. A number in the first extra field, or
+  a decimal in the last one, is read as `$request_time` in seconds.
 - JSON lines with `time`/`timestamp`, `method`, `path`/`uri` (or `request`),
   `status`, and optionally `request_time` or `duration_ms`, `client_id`,
   `user_agent`, `remote_addr`.

@@ -19,9 +19,10 @@ export type ParsedLog = {
   truncated: boolean;
 };
 
-// Common and combined log formats, optionally followed by $request_time.
+// Common and combined log formats. Apache may put the virtual host first, and
+// Nginx formats often append fields such as "$http_x_forwarded_for".
 const TEXT_LINE =
-  /^(\S+) \S+ \S+ \[([^\]]+)\] "([A-Z]+) (\S+)(?: [^"]*)?" (\d{3}) \S+(?: "(?:[^"\\]|\\.)*" "((?:[^"\\]|\\.)*)")?(?:\s+(\d+(?:\.\d+)?))?\s*$/;
+  /^(?:\S+:\d+ )?(\S+) \S+ \S+ \[([^\]]+)\] "([A-Z]+) (\S+)(?: [^"]*)?" (\d{3}) \S+(?: "(?:[^"\\]|\\.)*" "((?:[^"\\]|\\.)*)")?((?:\s+(?:"(?:[^"\\]|\\.)*"|[^\s"]+(?:"(?:[^"\\]|\\.)*")?))*)\s*$/;
 const LOG_DATE =
   /^(\d{2})\/([A-Za-z]{3})\/(\d{4}):(\d{2}):(\d{2}):(\d{2}) ([+-])(\d{2})(\d{2})$/;
 const MONTHS = "JanFebMarAprMayJunJulAugSepOctNovDec";
@@ -138,7 +139,15 @@ function readJsonLine(line: string): AccessEntry | null {
 function readTextLine(line: string): AccessEntry | null {
   const match = TEXT_LINE.exec(line);
   if (!match) return null;
-  const [, address, date, method, target, status, agent, seconds] = match;
+  const [, address, date, method, target, status, agent, extra] = match;
+  // $request_time comes first, or else is the last number with a fraction.
+  const fields = extra.trim().split(/\s+/);
+  const last = fields[fields.length - 1];
+  const seconds = /^\d+(?:\.\d+)?$/.test(fields[0])
+    ? fields[0]
+    : /^\d+\.\d+$/.test(last)
+      ? last
+      : undefined;
   const time = parseLogDate(date);
   const path = cleanPath(target);
   if (!Number.isFinite(time) || !path) return null;
