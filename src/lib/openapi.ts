@@ -1362,10 +1362,8 @@ export function parseOpenApiSchema(schemaText: string): OpenApiParseResult {
   }
 }
 
-/** Lays out YAML the way YAML.stringify would (block collections, two-space
- * indentation) but from the document itself, so comments, quoting and
- * anchors survive. Returns null if the result would not read back the same. */
-function isJsonText(sourceText: string) {
+/** Check JSON syntax because flow-style YAML can also start with { or [. */
+export function isJsonText(sourceText: string) {
   if (detectSchemaFormat(sourceText.replace(/^\uFEFF/, "")) !== "json") {
     return false;
   }
@@ -1378,6 +1376,9 @@ function isJsonText(sourceText: string) {
   }
 }
 
+/** Lays out YAML the way YAML.stringify would (block collections, two-space
+ * indentation) but from the document itself, so comments, quoting and
+ * anchors survive. Returns null if the result would not read back the same. */
 function formatYamlText(sourceText: string) {
   if (/^\s*[{[]/.test(sourceText.replace(/^\uFEFF/, ""))) return null;
   const document = YAML.parseDocument(sourceText);

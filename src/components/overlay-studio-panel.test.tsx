@@ -217,6 +217,49 @@ describe("OverlayStudioPanel", () => {
     expect(YAML.parse(getEditor())).toEqual(edited);
   });
 
+  it("clears outdated query results and previews after apply and undo", async () => {
+    await setup();
+    change(en["overlay.query"], "$.info.title");
+    fireEvent.click(button(en["overlay.runQuery"]));
+    expect(screen.getByText('"Shop"')).toBeVisible();
+    change(
+      en["overlay.document"],
+      YAML.stringify({
+        overlay: "1.1.0",
+        info: { title: "Rename", version: "1" },
+        actions: [{ target: "$.info", update: { title: "Store" } }],
+      }),
+    );
+    fireEvent.click(button(en["overlay.preview"]));
+    fireEvent.click(button(en["overlay.apply"]));
+    expect(screen.queryByText('"Shop"')).not.toBeInTheDocument();
+
+    fireEvent.click(button(en["overlay.runQuery"]));
+    expect(screen.getByText('"Store"')).toBeVisible();
+    fireEvent.click(button(en["overlay.preview"]));
+    fireEvent.click(button(en["overlay.undo"]));
+    expect(screen.queryByText('"Store"')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: en["overlay.result"] }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByLabelText(en["overlay.query"])).toHaveValue(
+      "$.info.title",
+    );
+  });
+
+  it("downloads flow-style YAML overlays with their original text and YAML file type", async () => {
+    await setup();
+    const text =
+      "{overlay: 1.1.0, info: {title: Flow, version: '1'}, actions: [{target: '$'}]}";
+    change(en["overlay.document"], text);
+    fireEvent.click(button(en["overlay.downloadOverlay"]));
+    expect(downloadTextFile).toHaveBeenCalledWith(
+      text,
+      "rsswag-overlay.yaml",
+      "application/yaml",
+    );
+  });
+
   it("imports overlay files and exports the overlay and result", async () => {
     await setup();
     const text = JSON.stringify({

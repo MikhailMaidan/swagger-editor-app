@@ -24,7 +24,7 @@ import {
 import { writeTextToClipboard } from "@/lib/clipboard";
 import { isComposingKeyboardEvent } from "@/lib/keyboard-shortcut";
 import { downloadTextFile } from "@/lib/schema-download";
-import type { SchemaFormat } from "@/lib/openapi";
+import { isJsonText, type SchemaFormat } from "@/lib/openapi";
 import type { TranslationKey } from "@/lib/translations";
 
 const buttonClass =
@@ -193,10 +193,14 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
       });
   }
 
-  function overlayFileType() {
-    return /^\s*[{[]/.test(overlayText)
-      ? { name: "rsswag-overlay.json", type: "application/json" }
-      : { name: "rsswag-overlay.yaml", type: "application/yaml" };
+  function downloadOverlay() {
+    const extension = isJsonText(overlayText) ? "json" : "yaml";
+    void exportText(
+      overlayText,
+      false,
+      `rsswag-overlay.${extension}`,
+      `application/${extension}`,
+    );
   }
 
   function apply() {
@@ -208,6 +212,7 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
     }
     setUndo({ before: preview.source.text, after: output.text });
     onApply(output.text);
+    setQueryResult(null);
     setPreview(null);
     setFeedback({ key: "overlay.applied", error: false });
   }
@@ -220,6 +225,8 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
       return;
     }
     onApply(undo.before);
+    setQueryResult(null);
+    setPreview(null);
     setUndo(null);
     setFeedback({ key: "overlay.undone", error: false });
   }
@@ -403,14 +410,7 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
                 type="button"
                 className={buttonClass}
                 disabled={!overlayText.trim()}
-                onClick={() =>
-                  void exportText(
-                    overlayText,
-                    true,
-                    overlayFileType().name,
-                    overlayFileType().type,
-                  )
-                }
+                onClick={() => void exportText(overlayText, true, "", "")}
               >
                 {t("overlay.copyOverlay")}
               </button>
@@ -418,14 +418,7 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
                 type="button"
                 className={buttonClass}
                 disabled={!overlayText.trim()}
-                onClick={() =>
-                  void exportText(
-                    overlayText,
-                    false,
-                    overlayFileType().name,
-                    overlayFileType().type,
-                  )
-                }
+                onClick={downloadOverlay}
               >
                 {t("overlay.downloadOverlay")}
               </button>
