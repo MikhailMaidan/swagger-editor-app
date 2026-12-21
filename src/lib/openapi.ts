@@ -1136,7 +1136,8 @@ export function detectSchemaFormat(schemaText: string): SchemaFormat {
 
 export function parseSchemaText(schemaText: string, format: SchemaFormat) {
   if (format === "json") {
-    return JSON.parse(schemaText);
+    // Keep syntax error offsets aligned with the original editor text.
+    return JSON.parse(schemaText.replace(/^\uFEFF/, " "));
   }
 
   const document = YAML.parseDocument(schemaText);
@@ -1364,12 +1365,12 @@ export function parseOpenApiSchema(schemaText: string): OpenApiParseResult {
 
 /** Check JSON syntax because flow-style YAML can also start with { or [. */
 export function isJsonText(sourceText: string) {
-  if (detectSchemaFormat(sourceText.replace(/^\uFEFF/, "")) !== "json") {
+  if (detectSchemaFormat(sourceText) !== "json") {
     return false;
   }
 
   try {
-    JSON.parse(sourceText.replace(/^\uFEFF/, ""));
+    parseSchemaText(sourceText, "json");
     return true;
   } catch {
     return false;

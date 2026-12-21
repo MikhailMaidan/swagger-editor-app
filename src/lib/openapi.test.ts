@@ -1161,6 +1161,29 @@ Content-Type: application/json
     );
   });
 
+  it("accepts a leading byte order mark in JSON and preserves it inside strings", () => {
+    const schema = {
+      openapi: "3.1.0",
+      info: { title: "Pets\uFEFF API", version: "1" },
+      paths: {},
+    };
+    expect(parseOpenApiSchema("\uFEFF" + JSON.stringify(schema))).toMatchObject(
+      {
+        ok: true,
+        value: { format: "json", schema },
+      },
+    );
+  });
+
+  it("keeps JSON error positions aligned after a byte order mark", () => {
+    const text = '\uFEFF{"openapi":"3.1.0",}';
+    expect(parseOpenApiSchema(text)).toMatchObject({
+      ok: false,
+      format: "json",
+      errorPosition: { line: 1, column: text.length, offset: text.length - 1 },
+    });
+  });
+
   it("returns validation errors for invalid schemas", () => {
     expect(validateOpenApiSchema([])).toBe("Schema must be an object.");
     expect(validateOpenApiSchema({ info: {}, paths: {} })).toBe(
