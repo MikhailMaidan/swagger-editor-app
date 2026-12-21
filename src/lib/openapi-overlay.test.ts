@@ -163,6 +163,26 @@ describe("OpenAPI Overlay application", () => {
     );
   });
 
+  it("preserves array order when reverse slices overlap other selectors", () => {
+    const result = apply(
+      [
+        { target: "$.groups[*][::-2,0,-1]", remove: true },
+        { target: "$.groups[0][1]", update: "updated" },
+      ],
+      "1.1.0",
+      {
+        ...base,
+        groups: [["a", "b", "c", "d", "e", "f", "g"], [1, 2, 3, 4], [5]],
+      },
+    );
+    expect(result.actions[0].matched).toBe(8);
+    expect(at(result.document, "groups")).toEqual([
+      ["b", "updated", "f"],
+      [3],
+      [],
+    ]);
+  });
+
   it("reports empty matches and actions without an effect as warnings", () => {
     const result = apply([
       { target: "$.paths['/missing']", update: { x: 1 } },

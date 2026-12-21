@@ -340,21 +340,28 @@ export function applyOverlay(
       return;
     }
     if (action.kind === "remove") {
-      const arrays = new Map<JsonValue[], number[]>();
+      const arrays = new Map<JsonValue[], Set<number>>();
       const deletions: [JsonObject, string][] = [];
       for (const node of nodes) {
         if (!node.location.length) throw new OverlayError("root", index);
         if (overlay.version === "1.0" && isPrimitive(node.value))
           report.warning = "legacyPrimitive";
         const { parent, key } = parentOf(document, node.location);
-        if (Array.isArray(parent))
-          arrays.set(parent, [...(arrays.get(parent) ?? []), key as number]);
-        else deletions.push([parent as JsonObject, key as string]);
+        if (Array.isArray(parent)) {
+          const indexes = arrays.get(parent);
+          if (indexes) indexes.add(key as number);
+          else arrays.set(parent, new Set([key as number]));
+        } else deletions.push([parent as JsonObject, key as string]);
       }
       for (const [parent, key] of deletions) delete parent[key];
-      for (const [array, indexes] of arrays)
-        for (const position of [...new Set(indexes)].sort((a, b) => b - a))
-          array.splice(position, 1);
+      // Compact each array once, using the original indexes for every match.
+      for (const [array, indexes] of arrays) {
+        let write = 0;
+        for (let read = 0; read < array.length; read++) {
+          if (!indexes.has(read)) array[write++] = array[read];
+        }
+        array.length = write;
+      }
       return;
     }
     let value: JsonValue;
