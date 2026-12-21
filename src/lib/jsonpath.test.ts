@@ -173,6 +173,22 @@ describe("RFC 9535 JSONPath", () => {
     );
   });
 
+  it.each([
+    ["$[?@.active && length(@.tags)]", "length"],
+    ["$[?@.id || (@.name && false)]", "false"],
+    ["$[?!(  count(@.*) || @.id)]", "count"],
+    ["$[?@.id && !value(@.tags[*])]", "value"],
+    ["$[?@.id || 'missing']", "'missing'"],
+    ["$[?@.id && 42]", "42"],
+  ])("points to the invalid logical operand in %s", (query, operand) => {
+    expect(() => parseJsonPath(query)).toThrow(
+      expect.objectContaining({
+        code: "type",
+        position: query.indexOf(operand),
+      }) as JsonPathError,
+    );
+  });
+
   it("matches patterns that make backtracking engines hang", () => {
     const text = "a".repeat(5000);
     for (const pattern of ["(a+)+b", "(a|a)*b", "(a*)*b"]) {

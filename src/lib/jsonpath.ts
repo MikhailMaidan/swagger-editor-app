@@ -57,9 +57,9 @@ type CompareOp = "==" | "!=" | "<=" | ">=" | "<" | ">";
 type FunctionName = "length" | "count" | "match" | "search" | "value";
 type ParameterType = "value" | "logical" | "nodes";
 type Expr =
-  | { kind: "literal"; value: JsonPathValue }
+  | { kind: "literal"; value: JsonPathValue; position: number }
   | { kind: "query"; query: Query; singular: boolean }
-  | { kind: "function"; name: FunctionName; args: Expr[] }
+  | { kind: "function"; name: FunctionName; args: Expr[]; position: number }
   | { kind: "not"; expr: Expr }
   | { kind: "and" | "or"; left: Expr; right: Expr }
   | { kind: "paren"; expr: Expr }
@@ -190,11 +190,10 @@ class Parser {
     if (this.eat("*")) return { kind: "wildcard" };
     if (this.eat("?")) {
       this.blank();
-      const start = this.i;
       this.enter();
       const expr = this.logical();
       this.depth--;
-      this.checkLogical(expr, start);
+      this.checkLogical(expr);
       return { kind: "filter", expr };
     }
     const start = this.integer();
@@ -364,6 +363,7 @@ class Parser {
   }
 
   private primary(): Expr {
+    const position = this.i;
     const c = this.s[this.i];
     if (c === "$" || c === "@") {
       this.enter();
@@ -372,24 +372,23 @@ class Parser {
       return { kind: "query", query, singular: isSingular(query) };
     }
     if (c === '"' || c === "'")
-      return { kind: "literal", value: this.string() };
+      return { kind: "literal", value: this.string(), position };
     if (c === "-" || isDigit(c))
-      return { kind: "literal", value: this.number() };
+      return { kind: "literal", value: this.number(), position };
     const ident = /[a-z][a-z0-9_]*/y;
     ident.lastIndex = this.i;
     const found = ident.exec(this.s);
     if (!found) this.fail();
     const name = found[0];
-    const start = this.i;
     this.i += name.length;
     if (this.s[this.i] !== "(") {
-      if (name === "true") return { kind: "literal", value: true };
-      if (name === "false") return { kind: "literal", value: false };
-      if (name === "null") return { kind: "literal", value: null };
+      if (name === "true") return { kind: "literal", value: true, position };
+      if (name === "false") return { kind: "literal", value: false, position };
+      if (name === "null") return { kind: "literal", value: null, position };
       this.fail();
     }
     if (!Object.hasOwn(FUNCTIONS, name)) {
-      this.i = start;
+      this.i = position;
       this.fail();
     }
     this.i++;
@@ -409,18 +408,18 @@ class Parser {
     this.expect(")");
     this.depth--;
     const signature = FUNCTIONS[name as FunctionName];
-    if (args.length !== signature.params.length) this.typeFail(start);
+    if (args.length !== signature.params.length) this.typeFail(position);
     signature.params.forEach((type, index) => {
       const arg = args[index];
       if (type === "value") this.checkComparable(arg, starts[index]);
-      else if (type === "logical") this.checkLogical(arg, starts[index]);
+      else if (type === "logical") this.checkLogical(arg);
       else if (!(
         arg.kind === "query" ||
         (arg.kind === "function" && FUNCTIONS[arg.name].result === "nodes")
       ))
         this.typeFail(starts[index]);
     });
-    return { kind: "function", name: name as FunctionName, args };
+    return { kind: "function", name: name as FunctionName, args, position };
   }
 
   private number(): number {
@@ -436,25 +435,26 @@ class Parser {
   }
 
   /** Logical positions accept tests and logical expressions, not values. */
-  private checkLogical(expr: Expr, position: number) {
+  private checkLogical(expr: Expr) {
     switch (expr.kind) {
       case "and":
       case "or":
-        this.checkLogical(expr.left, position);
-        this.checkLogical(expr.right, position);
+        this.checkLogical(expr.left);
+        this.checkLogical(expr.right);
         return;
       case "not":
       case "paren":
-        this.checkLogical(expr.expr, position);
+        this.checkLogical(expr.expr);
         return;
       case "compare":
       case "query":
         return;
       case "function":
-        if (FUNCTIONS[expr.name].result === "value") this.typeFail(position);
+        if (FUNCTIONS[expr.name].result === "value")
+          this.typeFail(expr.position);
         return;
-      default:
-        this.typeFail(position);
+      case "literal":
+        this.typeFail(expr.position);
     }
   }
 
