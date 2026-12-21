@@ -1306,6 +1306,28 @@ Content-Type: application/json
   });
 
   describe("switching between YAML and JSON", () => {
+    it("preserves number spelling when YAML has unquoted response status codes", () => {
+      const yaml = [
+        "openapi: 3.1.0",
+        "info: { title: Shop, version: '1' }",
+        "paths:",
+        "  /orders:",
+        "    get:",
+        "      responses:",
+        "        200: { description: OK }",
+        "x-example: { id: 9007199254740993, price: 19.90 }",
+      ].join("\n");
+      const parsed = parseOpenApiSchema(yaml);
+      if (!parsed.ok) throw new Error("fixture");
+
+      const json = formatOpenApiSchema(parsed.value.schema, "json", yaml);
+
+      expect(JSON.parse(json)).toEqual(parsed.value.schema);
+      expect(json).toContain('"200": {');
+      expect(json).toContain('"id": 9007199254740993,');
+      expect(json).toContain('"price": 19.90');
+    });
+
     it("keeps large integers and decimals exactly", () => {
       const yaml = [
         "openapi: 3.0.3",

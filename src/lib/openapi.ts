@@ -1480,8 +1480,10 @@ function yamlToJsonText(sourceText: string, schema: unknown) {
   if (document.errors.length > 0) return null;
   keepVersionText(document);
   YAML.visit(document, {
-    Scalar: (_, node) => {
+    Scalar: (key, node) => {
+      // Leave numeric keys, such as response status codes, for YAML.toJS().
       if (
+        key !== "key" &&
         typeof node.value === "number" &&
         node.source !== undefined &&
         /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][-+]?\d+)?$/.test(node.source)
