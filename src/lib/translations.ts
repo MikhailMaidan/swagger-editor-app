@@ -20,6 +20,7 @@ import { guardTranslations } from "./guard-translations";
 import { lifecycleTranslations } from "./lifecycle-translations";
 import { consoleTranslations } from "./console-translations";
 import { relationalTranslations } from "./relational-translations";
+import { pricingTranslations } from "./pricing-translations";
 import { signatureTranslations } from "./signature-translations";
 import { syncTranslations } from "./sync-translations";
 import { sloTranslations } from "./slo-translations";
@@ -62,6 +63,7 @@ export const translations = {
     ...lifecycleTranslations.en,
     ...consoleTranslations.en,
     ...relationalTranslations.en,
+    ...pricingTranslations.en,
     ...signatureTranslations.en,
     ...syncTranslations.en,
     ...sloTranslations.en,
@@ -5372,6 +5374,7 @@ export const translations = {
     ...lifecycleTranslations.ru,
     ...consoleTranslations.ru,
     ...relationalTranslations.ru,
+    ...pricingTranslations.ru,
     ...signatureTranslations.ru,
     ...syncTranslations.ru,
     ...sloTranslations.ru,

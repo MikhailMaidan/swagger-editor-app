@@ -83,6 +83,7 @@ import { ContractGuardPanel } from "@/components/contract-guard-panel";
 import { ApiLifecyclePanel } from "@/components/api-lifecycle-panel";
 import { AdminConsolePanel } from "@/components/admin-console-panel";
 import { DatabaseDesignerPanel } from "@/components/database-designer-panel";
+import { PricingStudioPanel } from "@/components/pricing-studio-panel";
 import { NodeMockServerPanel } from "@/components/node-mock-server-panel";
 import { SmokeTestExportPanel } from "@/components/smoke-test-export-panel";
 import { HarInspectorPanel } from "@/components/har-inspector-panel";
@@ -2191,6 +2192,11 @@ export function SwaggerWorkspace({
         },
         { group: "design", id: "workspace-tool-mcp", label: "mcp.title" },
         { group: "design", id: "workspace-tool-database", label: "db.title" },
+        {
+          group: "design",
+          id: "workspace-tool-pricing",
+          label: "pricing.title",
+        },
         { group: "testing", id: "workspace-tool-guard", label: "guard.title" },
         {
           group: "export",
@@ -2598,6 +2604,11 @@ export function SwaggerWorkspace({
         },
         { group: "design", id: "workspace-tool-mcp", label: "mcp.title" },
         { group: "design", id: "workspace-tool-database", label: "db.title" },
+        {
+          group: "design",
+          id: "workspace-tool-pricing",
+          label: "pricing.title",
+        },
         { group: "testing", id: "workspace-tool-guard", label: "guard.title" },
         {
           group: "export",
@@ -3726,6 +3737,14 @@ export function SwaggerWorkspace({
           tabIndex={-1}
         >
           <DatabaseDesignerPanel getSchemaText={toolHandlers.getSchemaText} />
+        </div>
+
+        <div
+          className="workspace-tool scroll-mt-40 outline-none"
+          id="workspace-tool-pricing"
+          tabIndex={-1}
+        >
+          <PricingStudioPanel getSchemaText={toolHandlers.getSchemaText} />
         </div>
 
         <div

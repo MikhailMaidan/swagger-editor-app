@@ -182,7 +182,7 @@ function decodedSegment(value: string) {
 
 export function analyzeHarCapture(
   capture: HarCapture,
-  endpoints: EndpointSummary[],
+  endpoints: Pick<EndpointSummary, "method" | "path" | "responses">[],
   options: { origin?: string; pathPrefix?: string } = {},
 ): HarAnalysis {
   const prefixInput = options.pathPrefix ?? "";

@@ -1,0 +1,268 @@
+const en = {
+  "pricing.title": "API Pricing Studio",
+  "pricing.intro":
+    "Map operations to usage meters, set monthly prices and compare plans for each customer. Try the photo API example to explore a complete model.",
+  "pricing.local":
+    "Local estimates only. Starting or opening a project replaces the current draft. Save it before reloading. Initial prices are examples.",
+  "pricing.read": "Read editor operations",
+  "pricing.demo": "Try photo API example",
+  "pricing.new": "Start with one operation",
+  "pricing.untitled": "My API",
+  "pricing.open": "Open pricing project",
+  "pricing.save": "Save pricing project",
+  "pricing.undo": "Undo pricing edit",
+  "pricing.redo": "Redo pricing edit",
+  "pricing.summary":
+    "{ops} operations · {meters} meters · {plans} plans · {rows} usage rows",
+  "pricing.compare": "Compare plans",
+  "pricing.plans": "Plans & tiers",
+  "pricing.meters": "Operation meters",
+  "pricing.usage": "Usage ledger",
+  "pricing.editPlan": "Selected plan",
+  "pricing.plan": "Plan name",
+  "pricing.duplicate": "Duplicate plan",
+  "pricing.deletePlan": "Remove plan",
+  "pricing.fee": "Monthly fee",
+  "pricing.minimum": "Monthly minimum",
+  "pricing.tierHelp":
+    "Included units reset each month for each customer. Caps count units after the allowance. Graduated prices apply to each tier in turn. Volume pricing applies the final tier’s rate to all excess units. Each meter rounds once to the nearest cent, with halves rounded up.",
+  "pricing.allowance": "Included units",
+  "pricing.mode": "Pricing model",
+  "pricing.graduated": "Graduated",
+  "pricing.volume": "Volume",
+  "pricing.tier": "Tier {n}",
+  "pricing.unlimited": "No upper limit",
+  "pricing.through": "Through unit",
+  "pricing.price": "{currency} per 1,000 units",
+  "pricing.remove": "Remove",
+  "pricing.addTier": "Insert tier",
+  "pricing.name": "Project name",
+  "pricing.currency": "Currency label (no conversion)",
+  "pricing.meterHelp":
+    "Operations sharing a meter pool their units. Set a weight of 0 for free calls. Reassign operations before removing a meter. Remove associated usage before deleting an operation.",
+  "pricing.meter": "Meter",
+  "pricing.addMeter": "Add meter",
+  "pricing.filter": "Find operation",
+  "pricing.operation": "Operation",
+  "pricing.weight": "Units per request",
+  "pricing.policy": "Count responses",
+  "pricing.all": "All HTTP statuses",
+  "pricing.noMatch": "No matching rows.",
+  "pricing.previous": "Previous",
+  "pricing.next": "Next",
+  "pricing.addOperation": "Add operation",
+  "pricing.account": "Customer",
+  "pricing.month": "Month",
+  "pricing.manual": "Enter usage",
+  "pricing.rows": "JSON / NDJSON",
+  "pricing.har": "HAR capture",
+  "pricing.rowHelp":
+    "Add a request count for one operation and status. Each customer-month with a row incurs the monthly fee, even for zero requests.",
+  "pricing.rowId": "Record ID",
+  "pricing.status": "HTTP status",
+  "pricing.requests": "Requests",
+  "pricing.addRow": "Add usage record",
+  "pricing.updateRow": "Update record",
+  "pricing.cancel": "Cancel",
+  "pricing.savedRow": "Usage recorded.",
+  "pricing.harHelp":
+    "Assign one capture to this customer and month. Use a unique batch ID per capture. Preview to select the origin. Only matched operations, HTTP statuses and counts enter the ledger. Other origins, ambiguous matches, missing responses and unmatched requests are skipped.",
+  "pricing.rowsHelp":
+    "Use a JSON array or one object per line. Copy the operation template exactly. Repeated IDs with identical data are skipped. Conflicting records block the import.",
+  "pricing.batch": "Capture batch ID",
+  "pricing.prefix": "Strip path prefix",
+  "pricing.origin": "Selected origin",
+  "pricing.file": "Choose usage file",
+  "pricing.paste": "Import text",
+  "pricing.preview": "Preview usage",
+  "pricing.previewInfo":
+    "{added} new · {duplicates} duplicates · {skipped} skipped (including {ambiguous} ambiguous)",
+  "pricing.append": "Append records",
+  "pricing.imported": "Added {n} usage records.",
+  "pricing.searchRows": "Search usage records",
+  "pricing.clear": "Clear ledger",
+  "pricing.actions": "Actions",
+  "pricing.edit": "Edit",
+  "pricing.empty": "Add usage to compare monthly costs",
+  "pricing.emptyHelp":
+    "Enter a monthly request count or import a ledger or browser HAR capture.",
+  "pricing.totals": "Projected totals · {n} customer-months",
+  "pricing.anyMonth": "All months",
+  "pricing.lowest": "Lowest cost",
+  "pricing.above": "{amount} above lowest",
+  "pricing.pick": "Choose a customer to inspect the monthly charges.",
+  "pricing.scenario": "Usage multiplier",
+  "pricing.counts":
+    "{n} requests · {excluded} excluded by status or zero weight",
+  "pricing.reset": "Reset to 100%",
+  "pricing.scaleHelp":
+    "Scale the selected month’s metered units from 0% to 500%. The chart samples every 10%. Select a plan below to inspect its charges.",
+  "pricing.graph": "Monthly cost by usage multiplier for each plan",
+  "pricing.breakdown": "Estimated charges",
+  "pricing.line": "{units} units · {included} covered · {billable} billable",
+  "pricing.topUp": "Adjustment to monthly minimum",
+  "pricing.total": "Monthly total",
+  "pricing.exportHelp":
+    "Exports cover all customers and months at 100% usage. Reports include customer labels. Project files also include the ledger.",
+  "pricing.csv": "Download comparison CSV",
+  "pricing.report": "Download itemized JSON",
+  "pricing.error.source":
+    "Could not read API operations. Check the editor document and its paths.",
+  "pricing.error.limit":
+    "Limit exceeded. Use up to 200 operations, 8 meters, 6 plans, 8 tiers per meter, 5,000 rows and 200 customer-months. Project limit is 4 MiB.",
+  "pricing.error.project": "Choose a valid version 1 pricing project.",
+  "pricing.error.names":
+    "Use a project title and distinct, nonempty names for plans and meters. Remove outer spaces.",
+  "pricing.error.rule":
+    "Check operation names and meters. Weights must be whole numbers from 0 to 100.",
+  "pricing.error.rate":
+    "Enter nonnegative prices with up to seven whole digits and two decimal places. Allowances must be whole units up to 10¹². Check plan",
+  "pricing.error.tiers":
+    "Tier caps must increase and be positive whole numbers up to 10¹². Check plan",
+  "pricing.error.usage":
+    "Check record fields, operation, YYYY-MM, status (100–599) and count (0–100,000,000).",
+  "pricing.error.conflict":
+    "Record ID already used or conflicting with another record.",
+  "pricing.error.har":
+    "Check the HAR file (5 MiB, 5,000 entries) and batch ID (letters, digits, dot, dash or underscore).",
+  "pricing.error.prefix":
+    "Use a path prefix such as /api/v1 or leave it empty.",
+  "pricing.error.overflow": "Estimate is too large. Reduce rates or usage.",
+  "pricing.error.file": "Could not read the selected file.",
+  "pricing.error.download": "Download failed. Try again.",
+};
+const ru: Record<keyof typeof en, string> = {
+  "pricing.title": "Студия тарифов API",
+  "pricing.intro":
+    "Распределите операции по счётчикам, задайте месячные цены и сравните тарифы для каждого клиента. В примере с API фотографий уже есть тарифы и данные.",
+  "pricing.local":
+    "Локальный расчёт. Новый или открытый проект заменяет черновик. Сохраните его перед перезагрузкой. Начальные цены приведены для примера.",
+  "pricing.read": "Загрузить операции из редактора",
+  "pricing.demo": "Пример с API фотографий",
+  "pricing.new": "Начать с одной операции",
+  "pricing.untitled": "Мой API",
+  "pricing.open": "Открыть проект тарифов",
+  "pricing.save": "Сохранить проект тарифов",
+  "pricing.undo": "Отменить изменение тарифа",
+  "pricing.redo": "Повторить изменение тарифа",
+  "pricing.summary":
+    "Операции — {ops} · Счётчики — {meters} · Тарифы — {plans} · Записи — {rows}",
+  "pricing.compare": "Сравнить тарифы",
+  "pricing.plans": "Тарифы и ступени",
+  "pricing.meters": "Счётчики операций",
+  "pricing.usage": "Журнал использования",
+  "pricing.editPlan": "Выбранный тариф",
+  "pricing.plan": "Название тарифа",
+  "pricing.duplicate": "Дублировать тариф",
+  "pricing.deletePlan": "Удалить тариф",
+  "pricing.fee": "Абонентская плата",
+  "pricing.minimum": "Минимум за месяц",
+  "pricing.tierHelp":
+    "Включённый объём обновляется каждый месяц для каждого клиента. Пределы действуют сверх него. Ступенчатая цена применяется к каждой ступени отдельно, объёмная — ко всему превышению по ставке последней достигнутой ступени. Сумма по счётчику округляется до сотых, половина округляется вверх.",
+  "pricing.allowance": "Включённые единицы",
+  "pricing.mode": "Модель расчёта",
+  "pricing.graduated": "Ступенчатая",
+  "pricing.volume": "По объёму",
+  "pricing.tier": "Ступень {n}",
+  "pricing.unlimited": "Без верхнего предела",
+  "pricing.through": "До единицы включительно",
+  "pricing.price": "{currency} за 1 000 единиц",
+  "pricing.remove": "Удалить",
+  "pricing.addTier": "Добавить ступень",
+  "pricing.name": "Название проекта",
+  "pricing.currency": "Валюта без пересчёта",
+  "pricing.meterHelp":
+    "Единицы операций с общим счётчиком суммируются. Для бесплатных вызовов укажите вес 0. Перед удалением счётчика переназначьте операции. Перед удалением операции удалите связанные записи.",
+  "pricing.meter": "Счётчик",
+  "pricing.addMeter": "Добавить счётчик",
+  "pricing.filter": "Поиск операции",
+  "pricing.operation": "Операция",
+  "pricing.weight": "Единиц за запрос",
+  "pricing.policy": "Учитывать ответы",
+  "pricing.all": "Все HTTP-статусы",
+  "pricing.noMatch": "Нет совпадений.",
+  "pricing.previous": "Назад",
+  "pricing.next": "Далее",
+  "pricing.addOperation": "Добавить операцию",
+  "pricing.account": "Клиент",
+  "pricing.month": "Месяц",
+  "pricing.manual": "Ввести данные",
+  "pricing.rows": "JSON / NDJSON",
+  "pricing.har": "Запись HAR",
+  "pricing.rowHelp":
+    "Укажите число запросов для одной операции и статуса. Абонентская плата начисляется за месяц каждому клиенту с записью, даже при нуле запросов.",
+  "pricing.rowId": "ID записи",
+  "pricing.status": "HTTP-статус",
+  "pricing.requests": "Запросы",
+  "pricing.addRow": "Добавить запись",
+  "pricing.updateRow": "Обновить запись",
+  "pricing.cancel": "Отмена",
+  "pricing.savedRow": "Данные сохранены.",
+  "pricing.harHelp":
+    "Назначьте запись клиенту и месяцу. Для каждого файла укажите уникальный ID пакета. Предпросмотр позволяет выбрать источник. В журнал попадут только найденные операции, статусы и количества. Другие источники, неоднозначные совпадения, запросы без ответа и неизвестные операции пропускаются.",
+  "pricing.rowsHelp":
+    "Используйте массив JSON или один объект на строку. Шаблон операции должен совпадать полностью. Повторяющиеся ID с теми же данными пропускаются. Конфликты останавливают импорт.",
+  "pricing.batch": "ID пакета",
+  "pricing.prefix": "Удалить префикс пути",
+  "pricing.origin": "Выбранный источник",
+  "pricing.file": "Выбрать файл данных",
+  "pricing.paste": "Текст для импорта",
+  "pricing.preview": "Предпросмотр данных",
+  "pricing.previewInfo":
+    "Новых — {added} · Дубликатов — {duplicates} · Пропущено — {skipped} (неоднозначных — {ambiguous})",
+  "pricing.append": "Добавить записи",
+  "pricing.imported": "Добавлено записей — {n}.",
+  "pricing.searchRows": "Поиск записей",
+  "pricing.clear": "Очистить журнал",
+  "pricing.actions": "Действия",
+  "pricing.edit": "Изменить",
+  "pricing.empty": "Добавьте данные для сравнения месячных затрат",
+  "pricing.emptyHelp":
+    "Введите число запросов за месяц либо импортируйте журнал или запись HAR.",
+  "pricing.totals": "Прогноз · расчётных периодов — {n}",
+  "pricing.anyMonth": "Все месяцы",
+  "pricing.lowest": "Минимальная стоимость",
+  "pricing.above": "На {amount} выше минимума",
+  "pricing.pick": "Выберите клиента для детализации начислений за месяц.",
+  "pricing.scenario": "Масштаб нагрузки",
+  "pricing.counts":
+    "Запросов — {n} · исключено по статусу или нулевому весу — {excluded}",
+  "pricing.reset": "Вернуть 100%",
+  "pricing.scaleHelp":
+    "Меняйте объём за выбранный месяц от 0% до 500%. Шаг графика — 10%. Выберите тариф ниже для детализации.",
+  "pricing.graph": "Месячные затраты по тарифам в зависимости от нагрузки",
+  "pricing.breakdown": "Расчёт начислений",
+  "pricing.line":
+    "Единиц — {units} · включено — {included} · к оплате — {billable}",
+  "pricing.topUp": "Доплата до месячного минимума",
+  "pricing.total": "Итого за месяц",
+  "pricing.exportHelp":
+    "Экспорт охватывает всех клиентов и все месяцы при 100% нагрузки. Отчёты содержат имена клиентов, проекты также содержат журнал.",
+  "pricing.csv": "Скачать сравнение CSV",
+  "pricing.report": "Скачать детализацию JSON",
+  "pricing.error.source":
+    "Не удалось прочитать операции API. Проверьте документ и пути в редакторе.",
+  "pricing.error.limit":
+    "Превышен лимит. До 200 операций, 8 счётчиков, 6 тарифов, 8 ступеней на счётчик, 5 000 записей и 200 расчётных периодов. Проект до 4 МиБ.",
+  "pricing.error.project": "Выберите корректный проект тарифов версии 1.",
+  "pricing.error.names":
+    "Задайте название проекта и уникальные непустые имена тарифов и счётчиков. Уберите пробелы по краям.",
+  "pricing.error.rule":
+    "Проверьте названия операций и счётчики. Вес — целое число от 0 до 100.",
+  "pricing.error.rate":
+    "Укажите неотрицательные цены до семи цифр в целой части и двух в дробной. Включённый объём — целое число до 10¹². Проверьте тариф",
+  "pricing.error.tiers":
+    "Пределы ступеней должны возрастать и быть целыми числами от 1 до 10¹². Проверьте тариф",
+  "pricing.error.usage":
+    "Проверьте поля записи, операцию, месяц ГГГГ-ММ, статус (100–599) и количество (0–100 000 000).",
+  "pricing.error.conflict":
+    "ID уже используется или конфликтует с другой записью.",
+  "pricing.error.har":
+    "Проверьте файл HAR (5 МиБ, 5 000 записей) и ID пакета (латиница, цифры, точка, дефис или подчёркивание).",
+  "pricing.error.prefix":
+    "Укажите префикс пути, например /api/v1, или оставьте поле пустым.",
+  "pricing.error.overflow": "Сумма слишком велика. Снизьте цены или объём.",
+  "pricing.error.file": "Не удалось прочитать выбранный файл.",
+  "pricing.error.download": "Ошибка скачивания. Повторите попытку.",
+};
+export const pricingTranslations = { en, ru };
