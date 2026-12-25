@@ -420,6 +420,48 @@ describe("ResponseDataExplorer", () => {
     },
   );
 
+  it("does not revive CSV feedback when restoring filters or columns", async () => {
+    const { user } = await setup();
+    await go(user, "/items");
+    await user.selectOptions(screen.getByLabelText("Array display"), "table");
+    const download = screen.getByRole("button", {
+      name: "Download filtered CSV",
+    });
+    const message = "Response data download started.";
+    await user.click(download);
+    expect(screen.getByText(message)).toBeVisible();
+    await user.type(screen.getByLabelText("Filter response table rows"), "Ada");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
+
+    await user.click(download);
+    expect(screen.getByText(message)).toBeVisible();
+    await user.click(screen.getByText("Choose table columns"));
+    const column = screen.getByRole("checkbox", { name: '"name"' });
+    await user.click(column);
+    await user.click(column);
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
+  });
+
+  it("ignores a pending copy after switching views and back", async () => {
+    const { user } = await setup();
+    await go(user, "/items");
+    let finish!: (value: boolean) => void;
+    vi.mocked(writeTextToClipboard).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Copy selected JSON" }),
+    );
+    const view = screen.getByLabelText("Array display");
+    await user.selectOptions(view, "table");
+    await user.selectOptions(view, "browse");
+    await act(async () => finish(false));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("discards pending copy feedback after navigating away and back", async () => {
     const { user } = await setup();
     let finish!: (value: boolean) => void;

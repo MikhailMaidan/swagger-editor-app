@@ -48,7 +48,6 @@ function ExplorerContent({
   const [hiddenColumns, setHiddenColumns] = useState<(string | null)[]>([]);
   const exportGeneration = useRef(0);
   const [feedback, setFeedback] = useState<{
-    context: string;
     key: TranslationKey;
     error: boolean;
   } | null>(null);
@@ -80,8 +79,6 @@ function ExplorerContent({
         : [],
     [table, hiddenColumns, rowQuery],
   );
-  const context = JSON.stringify([pointer, view, rowQuery, hiddenColumns]);
-  const currentFeedback = feedback?.context === context ? feedback : null;
   const ancestors = [];
   let ancestor = node;
   while (ancestor.parent !== null) {
@@ -89,8 +86,17 @@ function ExplorerContent({
     ancestors.unshift(ancestor);
   }
 
-  function navigate(next: string) {
+  function resetExportFeedback() {
     exportGeneration.current += 1;
+    setFeedback(null);
+  }
+  function updateRowQuery(next: string) {
+    resetExportFeedback();
+    setRowQuery(next);
+    setRowPage(0);
+  }
+  function navigate(next: string) {
+    resetExportFeedback();
     setPointer(next);
     setInputPointer(next);
     setPointerError(false);
@@ -101,16 +107,15 @@ function ExplorerContent({
     setRowQuery("");
     setRowPage(0);
     setHiddenColumns([]);
-    setFeedback(null);
   }
   async function copy(kind: "json" | "pointer") {
-    const generation = ++exportGeneration.current;
+    resetExportFeedback();
+    const generation = exportGeneration.current;
     const success = await writeTextToClipboard(
       kind === "json" ? selectedJson : pointer,
     );
     if (generation !== exportGeneration.current) return;
     setFeedback({
-      context,
       key: success ? "explorer.copySuccess" : "explorer.copyError",
       error: !success,
     });
@@ -134,7 +139,6 @@ function ExplorerContent({
       kind === "csv" ? "text/csv;charset=utf-8" : "application/json",
     );
     setFeedback({
-      context,
       key: success ? "explorer.downloadSuccess" : "explorer.downloadError",
       error: !success,
     });
@@ -242,7 +246,10 @@ function ExplorerContent({
           <select
             className={inputClass}
             value={view}
-            onChange={(event) => setView(event.target.value)}
+            onChange={(event) => {
+              resetExportFeedback();
+              setView(event.target.value);
+            }}
           >
             <option value="browse">{t("explorer.browse")}</option>
             <option value="table">{t("explorer.table")}</option>
@@ -266,6 +273,7 @@ function ExplorerContent({
                       type="checkbox"
                       checked={columns.includes(column)}
                       onChange={(event) => {
+                        resetExportFeedback();
                         setHiddenColumns((current) =>
                           event.target.checked
                             ? current.filter((entry) => entry !== column)
@@ -289,10 +297,7 @@ function ExplorerContent({
                 title={t("common.clearSearchShortcut")}
                 className={inputClass}
                 value={rowQuery}
-                onChange={(event) => {
-                  setRowQuery(event.target.value);
-                  setRowPage(0);
-                }}
+                onChange={(event) => updateRowQuery(event.target.value)}
                 onKeyDown={(event) => {
                   if (
                     rowQuery &&
@@ -301,8 +306,7 @@ function ExplorerContent({
                   ) {
                     event.preventDefault();
                     event.stopPropagation();
-                    setRowQuery("");
-                    setRowPage(0);
+                    updateRowQuery("");
                   }
                 }}
               />
@@ -487,13 +491,13 @@ function ExplorerContent({
           </details>
         </>
       )}
-      {currentFeedback ? (
+      {feedback ? (
         <p
-          role={currentFeedback.error ? "alert" : undefined}
+          role={feedback.error ? "alert" : undefined}
           aria-live="polite"
           className="mt-2 text-xs"
         >
-          {t(currentFeedback.key)}
+          {t(feedback.key)}
         </p>
       ) : null}
     </section>
