@@ -173,11 +173,21 @@ function ExplorerContent({
             ref={pointerInput}
             className={`${inputClass} font-mono`}
             value={inputPointer}
+            aria-keyshortcuts="Escape"
+            title={t("explorer.restorePointerShortcut")}
             aria-invalid={pointerError}
             aria-describedby={pointerError ? `${id}-pointer-error` : undefined}
             onChange={(event) => {
               setInputPointer(event.target.value);
               setPointerError(false);
+            }}
+            onKeyDown={(event) => {
+              if (inputPointer !== pointer && isCancelRequestShortcut(event)) {
+                event.preventDefault();
+                event.stopPropagation();
+                setInputPointer(pointer);
+                setPointerError(false);
+              }
             }}
           />
         </label>

@@ -171,6 +171,44 @@ describe("ResponseDataExplorer", () => {
     );
   });
 
+  it("restores the selected pointer with Escape without resetting the table", async () => {
+    const { user } = await setup();
+    await go(user, "/items");
+    await user.selectOptions(screen.getByLabelText("Array display"), "table");
+    await user.type(screen.getByLabelText("Filter response table rows"), "Ada");
+    await go(user, "/missing");
+    const input = screen.getByLabelText("Explore JSON Pointer");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    await user.keyboard("{Escape}");
+    expect(input).toHaveValue("/items");
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute("aria-keyshortcuts", "Escape");
+    expect(input).toHaveAttribute("aria-invalid", "false");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Filter response table rows")).toHaveValue(
+      "Ada",
+    );
+    expect(fireEvent.keyDown(input, { key: "Escape" })).toBe(true);
+  });
+
+  it("only discards pointer edits on plain Escape outside composition", async () => {
+    const { user } = await setup();
+    const input = await screen.findByLabelText("Explore JSON Pointer");
+    await user.type(input, "/items");
+    for (const modifier of [
+      "altKey",
+      "ctrlKey",
+      "metaKey",
+      "shiftKey",
+      "isComposing",
+    ]) {
+      fireEvent.keyDown(input, { key: "Escape", [modifier]: true });
+      expect(input).toHaveValue("/items");
+    }
+    expect(fireEvent.keyDown(input, { key: "Escape" })).toBe(false);
+    expect(input).toHaveValue("");
+  });
+
   it("searches the whole response and narrows matches by JSON type", async () => {
     const { user } = await setup();
     await go(user, "/a~1b");

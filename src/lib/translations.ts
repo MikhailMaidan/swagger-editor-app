@@ -3395,6 +3395,8 @@ export const translations = {
     "explorer.description":
       "Navigate response fields or search the entire JSON body by path, key, and scalar value. Use an empty JSON Pointer for the root; escape / as ~1 and ~ as ~0. Data stays in memory, and a changed response body resets navigation.",
     "explorer.pointer": "Explore JSON Pointer",
+    "explorer.restorePointerShortcut":
+      "Press Escape to restore the selected JSON Pointer",
     "explorer.go": "Go to JSON value",
     "explorer.pointerError":
       "Enter a valid JSON Pointer that exists in this response.",
@@ -8728,6 +8730,8 @@ export const translations = {
     "explorer.description":
       "Просматривайте поля ответа или ищите по всему JSON: пути, ключам и скалярным значениям. Пустой JSON Pointer означает корень; заменяйте / на ~1, а ~ на ~0. Данные хранятся в памяти; изменение тела ответа сбрасывает навигацию.",
     "explorer.pointer": "Открыть JSON Pointer",
+    "explorer.restorePointerShortcut":
+      "Нажмите Escape, чтобы восстановить выбранный JSON Pointer",
     "explorer.go": "Перейти к значению JSON",
     "explorer.pointerError":
       "Введите корректный JSON Pointer, существующий в этом ответе.",
