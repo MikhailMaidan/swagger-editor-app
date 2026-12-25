@@ -323,6 +323,16 @@ describe("OpenAPI Overlay application", () => {
     );
   });
 
+  it("keeps whole emoji at the playground summary boundary", () => {
+    const prefix = "a".repeat(118);
+    const values = [prefix + "🚀end", prefix.slice(1) + "🚀end"];
+    const result = runOverlayQuery(values, "$[*]");
+    expect(result.items.map((item) => item.summary)).toEqual([
+      '"' + prefix + "…",
+      '"' + prefix.slice(1) + "🚀…",
+    ]);
+  });
+
   it("evaluates playground queries with normalized paths", () => {
     expect(runOverlayQuery(base as JsonValue, "$.paths.*.get.tags[*]")).toEqual(
       {

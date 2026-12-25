@@ -441,6 +441,12 @@ describe("OpenAPI transformation previews", () => {
       ),
     ).toEqual(["", "/a~1b~0", "/a~1b~0/0", "/"]);
   });
+  it("keeps whole emoji when shortening change summaries", () => {
+    const prefix = "a".repeat(178);
+    const result = describeTransformChanges({}, { title: prefix + "🚀end" });
+    expect(result.changes[0].after).toBe('"' + prefix + "…");
+  });
+
   it("summarizes changed arrays, detects removals and truncates large reports", () => {
     const result = describeTransformChanges({ a: [1], b: null }, { a: [1, 2] });
     expect(result.changes).toEqual([

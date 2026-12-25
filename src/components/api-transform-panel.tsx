@@ -19,6 +19,7 @@ import {
   type TransformSource,
 } from "@/lib/api-transform";
 import { writeTextToClipboard } from "@/lib/clipboard";
+import { truncateJsonPreview } from "@/lib/response-data-explorer";
 import { downloadTextFile } from "@/lib/schema-download";
 import type { SchemaFormat } from "@/lib/openapi";
 import type { TranslationKey } from "@/lib/translations";
@@ -731,7 +732,7 @@ export const ApiTransformPanel = memo(function ApiTransformPanel({
                     {t("transform.output")}
                   </summary>
                   <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-all bg-slate-50 p-2 text-xs">
-                    {output.text.slice(0, 50000)}
+                    {truncateJsonPreview(output.text, 50000)}
                   </pre>
                   {output.text.length > 50000 && (
                     <p className="text-xs">{t("transform.previewLimit")}</p>

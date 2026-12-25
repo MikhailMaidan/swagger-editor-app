@@ -23,6 +23,7 @@ import {
   type ParsedJsonPath,
 } from "./jsonpath";
 import { parseOpenApiSchema, type SchemaFormat } from "./openapi";
+import { previewJsonValue } from "./response-data-explorer";
 import { getByteSize } from "./text-encoding";
 import { keepVersionText } from "./yaml-version";
 
@@ -415,10 +416,7 @@ export function applyOverlay(
 }
 
 export function summarizeOverlayValue(value: JsonValue): string {
-  if (Array.isArray(value)) return `[${value.length}]`;
-  if (isObject(value)) return `{${Object.keys(value).length}}`;
-  const text = JSON.stringify(value);
-  return text.length > 120 ? `${text.slice(0, 120)}…` : text;
+  return previewJsonValue(value, 120);
 }
 
 /** JSONPath playground: evaluates a query against the editor document. */

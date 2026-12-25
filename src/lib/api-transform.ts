@@ -1,5 +1,6 @@
 import YAML, { isMap, isScalar, isSeq, type Node as YamlNode } from "yaml";
 import { parseOpenApiSchema, type SchemaFormat } from "./openapi";
+import { previewJsonValue } from "./response-data-explorer";
 import { getByteSize } from "./text-encoding";
 import { keepVersionText } from "./yaml-version";
 
@@ -369,8 +370,7 @@ export function readTransformSource(
 function summarize(value: JsonValue): string {
   if (Array.isArray(value)) return `[${value.length} items]`;
   if (record(value)) return `{${Object.keys(value).length} keys}`;
-  const text = JSON.stringify(value);
-  return text.length > 180 ? text.slice(0, 180) + "…" : text;
+  return previewJsonValue(value, 180);
 }
 export function describeTransformChanges(before: JsonValue, after: JsonValue) {
   const changes: TransformChange[] = [];

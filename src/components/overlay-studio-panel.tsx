@@ -23,6 +23,7 @@ import {
 } from "@/lib/openapi-overlay";
 import { writeTextToClipboard } from "@/lib/clipboard";
 import { isComposingKeyboardEvent } from "@/lib/keyboard-shortcut";
+import { truncateJsonPreview } from "@/lib/response-data-explorer";
 import { downloadTextFile } from "@/lib/schema-download";
 import { isJsonText, type SchemaFormat } from "@/lib/openapi";
 import type { TranslationKey } from "@/lib/translations";
@@ -611,7 +612,7 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
                     {t("overlay.output")}
                   </summary>
                   <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-all bg-slate-50 p-2 text-xs">
-                    {output.text.slice(0, PREVIEW_LIMIT)}
+                    {truncateJsonPreview(output.text, PREVIEW_LIMIT)}
                   </pre>
                   {output.text.length > PREVIEW_LIMIT && (
                     <p className="text-xs">{t("overlay.previewLimit")}</p>
