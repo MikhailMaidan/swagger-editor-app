@@ -35,6 +35,7 @@ function ExplorerContent({
 }) {
   const { t } = useI18n();
   const id = useId();
+  const pointerInput = useRef<HTMLInputElement>(null);
   const [pointer, setPointer] = useState("");
   const [inputPointer, setInputPointer] = useState("");
   const [pointerError, setPointerError] = useState(false);
@@ -154,17 +155,22 @@ function ExplorerContent({
           if (
             !isExplorerPointer(inputPointer) ||
             !index.nodes.has(inputPointer)
-          )
+          ) {
             setPointerError(true);
-          else navigate(inputPointer);
+            pointerInput.current?.focus();
+            return;
+          }
+          navigate(inputPointer);
         }}
       >
         <label className="min-w-0 flex-1 text-xs font-bold">
           {t("explorer.pointer")}
           <input
+            ref={pointerInput}
             className={`${inputClass} font-mono`}
             value={inputPointer}
             aria-invalid={pointerError}
+            aria-describedby={pointerError ? `${id}-pointer-error` : undefined}
             onChange={(event) => {
               setInputPointer(event.target.value);
               setPointerError(false);
@@ -176,7 +182,7 @@ function ExplorerContent({
         </button>
       </form>
       {pointerError ? (
-        <p role="alert" className="mt-2 text-xs">
+        <p id={`${id}-pointer-error`} role="alert" className="mt-2 text-xs">
           {t("explorer.pointerError")}
         </p>
       ) : null}

@@ -146,20 +146,29 @@ describe("ResponseDataExplorer", () => {
   it("reports invalid or missing pointers without changing the current selection", async () => {
     const { user } = await setup();
     await go(user, "/items");
+    const input = screen.getByLabelText("Explore JSON Pointer");
     for (const pointer of ["items", "/missing", "/items/01", "/a~2b"]) {
       await go(user, pointer);
-      expect(screen.getByRole("alert")).toHaveTextContent("valid JSON Pointer");
-      expect(screen.getByLabelText("Explore JSON Pointer")).toHaveAttribute(
-        "aria-invalid",
-        "true",
-      );
+      const error = screen.getByRole("alert");
+      expect(error).toHaveTextContent("valid JSON Pointer");
+      expect(input).toHaveFocus();
+      expect(input).toHaveValue(pointer);
+      expect(input).toHaveAttribute("aria-invalid", "true");
+      expect(input).toHaveAccessibleDescription(error.textContent!);
       await user.click(
         screen.getByRole("button", { name: "Copy selected JSON Pointer" }),
       );
       expect(writeTextToClipboard).toHaveBeenLastCalledWith("/items");
     }
-    await go(user, "");
+    await user.clear(input);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(input).toHaveAttribute("aria-invalid", "false");
+    expect(input).not.toHaveAttribute("aria-describedby");
+    await user.keyboard("{Enter}");
+    expect(screen.getByText("Root")).toHaveAttribute(
+      "aria-current",
+      "location",
+    );
   });
 
   it("searches the whole response and narrows matches by JSON type", async () => {
