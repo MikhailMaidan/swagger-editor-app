@@ -610,10 +610,12 @@ function run(
       for (const input of inputs)
         for (const selector of segment.selectors) {
           const selected = select(input, selector, root, budget);
-          spend(budget, selected.length);
+          // A selector still costs a lookup when it matches nothing.
+          spend(budget, Math.max(1, selected.length));
           for (const item of selected) next.push(item);
         }
     }
+    if (next.length === 0) return next;
     nodes = next;
   }
   return nodes;

@@ -298,6 +298,16 @@ describe("RFC 9535 JSONPath", () => {
     expect(values("$.items[?$.text >= $.text]", smaller)).toHaveLength(250);
   });
 
+  it("counts selector attempts even when every lookup misses", () => {
+    const indexes = Array.from({ length: 1000 }, (_, i) => i).join(",");
+    const query = `$[*][${indexes}]`;
+    expect(values(query, [[], [42], []])).toEqual([42]);
+    const emptyArrays = Array.from({ length: 2100 }, () => []);
+    expect(() => queryJsonPath(query, emptyArrays)).toThrow(
+      expect.objectContaining({ code: "limit" }) as JsonPathError,
+    );
+  });
+
   it("bounds query length, nesting and evaluation work", () => {
     expect(() => parseJsonPath(`$${".a".repeat(3000)}`)).toThrow(
       expect.objectContaining({ code: "limit" }) as JsonPathError,
