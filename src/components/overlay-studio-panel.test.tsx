@@ -85,6 +85,28 @@ describe("OverlayStudioPanel", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("not well-typed");
   });
 
+  it("focuses the JSONPath error and clears its accessible description on edit", async () => {
+    await setup();
+    const input = screen.getByLabelText(
+      en["overlay.query"],
+    ) as HTMLInputElement;
+    const query = "$['🚀'][?length(@)]";
+    change(en["overlay.query"], query);
+    fireEvent.click(button(en["overlay.runQuery"]));
+    expect(input).toHaveFocus();
+    expect(input.selectionStart).toBe(query.indexOf("length"));
+    expect(input.selectionEnd).toBe(input.selectionStart);
+    expect(input).toBeInvalid();
+    expect(input).toHaveAccessibleDescription(/character 9/);
+
+    change(en["overlay.query"], "$.paths[");
+    expect(input).toBeValid();
+    expect(input).not.toHaveAttribute("aria-describedby");
+    input.setSelectionRange(0, 0);
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(input.selectionStart).toBe(input.value.length);
+  });
+
   it("counts emoji once in query and overlay target error positions", async () => {
     await setup();
     change(en["overlay.query"], "$['🚀'][");

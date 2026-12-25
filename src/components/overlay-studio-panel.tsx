@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useI18n } from "./i18n-provider";
 import {
   MAX_TRANSFORM_BYTES,
@@ -9,7 +9,7 @@ import {
   serializeTransformation,
   type TransformSource,
 } from "@/lib/api-transform";
-import { JsonPathError } from "@/lib/jsonpath";
+import { JsonPathError, MAX_JSONPATH_LENGTH } from "@/lib/jsonpath";
 import {
   EXAMPLE_OVERLAY,
   MAX_REPORTED_PATHS,
@@ -55,6 +55,8 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("$.paths.*[?@.deprecated == true]");
   const [queryResult, setQueryResult] = useState<QueryResult | null>(null);
+  const queryInput = useRef<HTMLInputElement>(null);
+  const queryErrorId = useId();
   const [overlayText, setOverlayText] = useState("");
   const [preview, setPreview] = useState<OverlayPreview | null>(null);
   const [format, setFormat] = useState<SchemaFormat>("yaml");
@@ -116,13 +118,17 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
       const result = runOverlayQuery(readSource().document, query);
       setQueryResult({ ok: true, ...result });
     } catch (error) {
-      if (error instanceof JsonPathError)
+      if (error instanceof JsonPathError) {
         setQueryResult({
           ok: false,
           key: `overlay.queryError.${error.code}`,
           position: String(error.characterNumber(query)),
         });
-      else {
+        if (error.code !== "limit" && queryInput.current) {
+          queryInput.current.focus();
+          queryInput.current.setSelectionRange(error.position, error.position);
+        }
+      } else {
         setQueryResult(null);
         fail(error);
       }
@@ -288,9 +294,14 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
             <label className="block text-xs font-bold">
               {t("overlay.query")}
               <input
+                ref={queryInput}
+                aria-invalid={queryResult?.ok === false}
+                aria-describedby={
+                  queryResult?.ok === false ? queryErrorId : undefined
+                }
                 className={`${inputClass} font-mono`}
                 value={query}
-                maxLength={4096}
+                maxLength={MAX_JSONPATH_LENGTH}
                 spellCheck={false}
                 onChange={(event) => {
                   setQuery(event.target.value);
@@ -312,7 +323,11 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
               {t("overlay.runQuery")}
             </button>
             {queryResult?.ok === false && (
-              <p role="alert" className="text-xs text-red-700">
+              <p
+                id={queryErrorId}
+                role="alert"
+                className="text-xs text-red-700"
+              >
                 {t(queryResult.key, { position: queryResult.position })}
               </p>
             )}
