@@ -90,8 +90,10 @@ export function PricingUsage({ project, change }: PricingEditorProps) {
       setEditing(null);
       setRow({ ...row, id: nextId(next.usage) });
       setNotice(t("pricing.savedRow"));
-      setFilter("");
-      setPage(Math.floor((next.usage.length - 1) / 20));
+      if (!editing) {
+        setFilter("");
+        setPage(Math.floor((next.usage.length - 1) / 20));
+      }
     } catch (reason) {
       fail(reason);
     }

@@ -86,6 +86,32 @@ it("connects editor meters, tier validation, ledger edits and project history", 
   expect(saved.usage[0].count).toBe(3000);
   expect(saved.plans[0].rates[1].tiers).toHaveLength(2);
 }, 15000);
+it("keeps the ledger search and current page when updating a record", async () => {
+  await setup();
+  click("Start with one operation");
+  click("Usage ledger");
+  click("JSON / NDJSON");
+  const rows = Array.from({ length: 42 }, (_, i) => ({
+    id: "entry-" + i,
+    operation: "GET /items",
+    account: i === 0 ? "Cedar" : "Atlas",
+    month: "2026-01",
+    status: 200,
+    count: 10,
+  }));
+  change("Import text", JSON.stringify(rows));
+  click("Preview usage");
+  click("Append records");
+  change("Search usage records", "Atlas");
+  click("Next");
+  const record = () => screen.getByText("entry-21").closest("tr")!;
+  fireEvent.click(within(record()).getByRole("button", { name: "Edit" }));
+  change("Requests", "85");
+  click("Update record");
+  expect(screen.getByLabelText("Search usage records")).toHaveValue("Atlas");
+  expect(within(record()).getByText("85")).toBeVisible();
+  expect(screen.getByText("21–40 / 41")).toBeVisible();
+});
 it("previews usage atomically and invalidates stale imports", async () => {
   await setup();
   click("Start with one operation");
