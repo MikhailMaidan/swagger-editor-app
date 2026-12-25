@@ -120,7 +120,7 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
         setQueryResult({
           ok: false,
           key: `overlay.queryError.${error.code}`,
-          position: String(error.position + 1),
+          position: String(error.characterNumber(query)),
         });
       else {
         setQueryResult(null);

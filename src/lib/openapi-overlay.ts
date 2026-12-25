@@ -159,7 +159,7 @@ function compileTarget(text: unknown, action: number): ParsedJsonPath {
       throw new OverlayError(
         "target",
         action,
-        `${text} (${error.code}, ${error.position + 1})`,
+        `${text} (${error.code}, ${error.characterNumber(text)})`,
       );
     throw error;
   }

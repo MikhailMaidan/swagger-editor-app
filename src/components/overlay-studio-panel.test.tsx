@@ -85,6 +85,26 @@ describe("OverlayStudioPanel", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("not well-typed");
   });
 
+  it("counts emoji once in query and overlay target error positions", async () => {
+    await setup();
+    change(en["overlay.query"], "$['🚀'][");
+    fireEvent.click(button(en["overlay.runQuery"]));
+    expect(screen.getByRole("alert")).toHaveTextContent("character 8");
+
+    change(en["overlay.query"], "$");
+    const target = "$['🚀'][?length(@)]";
+    change(
+      en["overlay.document"],
+      JSON.stringify({
+        overlay: "1.1.0",
+        info: { title: "T", version: "1" },
+        actions: [{ target, remove: true }],
+      }),
+    );
+    fireEvent.click(button(en["overlay.preview"]));
+    expect(screen.getByRole("alert")).toHaveTextContent(`${target} (type, 9)`);
+  });
+
   it("explains that a 64-bit number blocks editing, and where it is", async () => {
     const { edit } = await setup();
     edit(

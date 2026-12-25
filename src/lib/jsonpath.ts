@@ -31,6 +31,11 @@ export class JsonPathError extends Error {
     super(code);
     this.name = "JsonPathError";
   }
+
+  /** Convert the parser's UTF-16 offset to a one-based Unicode character number. */
+  characterNumber(query: string) {
+    return Array.from(query.slice(0, this.position)).length + 1;
+  }
 }
 
 export const MAX_JSONPATH_LENGTH = 4096;
