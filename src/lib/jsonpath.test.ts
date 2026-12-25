@@ -174,6 +174,29 @@ describe("RFC 9535 JSONPath", () => {
   });
 
   it.each([
+    ["$['\\x']", 4],
+    ["$['a\\", 5],
+    ['$["\\u12Z4"]', 7],
+    ["$['\\u12", 7],
+    ["$['\\uDC00']", 5],
+    ["$['\\uD83D\\x']", 10],
+    ["$['\\uD83D\\u0041']", 11],
+  ])(
+    "reports the faulty escape or missing character in %s",
+    (query, position) => {
+      expect(() => parseJsonPath(query)).toThrow(
+        expect.objectContaining({ code: "syntax", position }) as JsonPathError,
+      );
+    },
+  );
+
+  it("decodes adjacent Unicode and simple escapes in member names", () => {
+    expect(values("$['\\uD83D\\uDE00\\n\\u0041']", { "😀\nA": 42 })).toEqual([
+      42,
+    ]);
+  });
+
+  it.each([
     ["$[?@.active && length(@.tags)]", "length"],
     ["$[?@.id || (@.name && false)]", "false"],
     ["$[?!(  count(@.*) || @.id)]", "count"],

@@ -245,8 +245,8 @@ class Parser {
       }
       const code = c.charCodeAt(0);
       if (c === "\\") {
-        const e = this.s[this.i + 1];
-        this.i += 2;
+        this.i++;
+        const e = this.s[this.i];
         const simple: Record<string, string> = {
           b: "\b",
           f: "\f",
@@ -256,18 +256,21 @@ class Parser {
           "/": "/",
           "\\": "\\",
         };
-        if (e !== undefined && Object.hasOwn(simple, e)) out += simple[e];
-        else if (e === quote) out += quote;
-        else if (e === "u") {
+        if (this.eat("u")) {
           const high = this.hex4();
-          if (high >= 0xdc00 && high <= 0xdfff) this.fail();
           if (high >= 0xd800 && high <= 0xdbff) {
-            this.expect("\\u");
-            const low = this.hex4();
-            if (low < 0xdc00 || low > 0xdfff) this.fail();
+            this.expect("\\");
+            this.expect("u");
+            const low = this.hex4(true);
             out += String.fromCharCode(high, low);
           } else out += String.fromCharCode(high);
-        } else this.fail();
+        } else {
+          if (e === quote) out += quote;
+          else if (e !== undefined && Object.hasOwn(simple, e))
+            out += simple[e];
+          else this.fail();
+          this.i++;
+        }
         continue;
       }
       if (code < 0x20) this.fail();
@@ -284,11 +287,19 @@ class Parser {
     }
   }
 
-  private hex4(): number {
+  private hex4(expectLowSurrogate = false): number {
     const text = this.s.slice(this.i, this.i + 4);
-    if (!/^[0-9a-fA-F]{4}$/.test(text)) this.fail();
+    for (let digit = 0; digit < 4; digit++) {
+      if (!/[0-9a-fA-F]/.test(text[digit] ?? "")) {
+        this.i += digit;
+        this.fail();
+      }
+    }
+    const code = parseInt(text, 16);
+    const isLowSurrogate = code >= 0xdc00 && code <= 0xdfff;
+    if (isLowSurrogate !== expectLowSurrogate) this.fail();
     this.i += 4;
-    return parseInt(text, 16);
+    return code;
   }
 
   private logical(): Expr {
