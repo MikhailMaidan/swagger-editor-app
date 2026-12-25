@@ -625,6 +625,8 @@ function deepEqual(
   budget: Budget,
 ): boolean {
   spend(budget, 1 / STEPS_PER_WORK);
+  if (typeof a === "string" && typeof b === "string")
+    return a.length === b.length && compareCodePoints(a, b, budget) === 0;
   if (a === b) return true;
   if (Array.isArray(a) && Array.isArray(b))
     return (
@@ -659,11 +661,14 @@ function equal(a: Maybe, b: Maybe, budget: Budget) {
   if (a === NOTHING || b === NOTHING) return a === b;
   return deepEqual(a, b, budget);
 }
-function less(a: Maybe, b: Maybe, budget: Budget) {
-  if (typeof a === "number" && typeof b === "number") return a < b;
-  if (typeof a === "string" && typeof b === "string")
-    return compareCodePoints(a, b, budget) < 0;
-  return false;
+function less(a: Maybe, b: Maybe, budget: Budget, inclusive = false) {
+  if (typeof a === "string" && typeof b === "string") {
+    const order = compareCodePoints(a, b, budget);
+    return inclusive ? order <= 0 : order < 0;
+  }
+  if (typeof a === "number" && typeof b === "number")
+    return inclusive ? a <= b : a < b;
+  return inclusive && equal(a, b, budget);
 }
 
 function compare(op: CompareOp, a: Maybe, b: Maybe, budget: Budget) {
@@ -675,11 +680,11 @@ function compare(op: CompareOp, a: Maybe, b: Maybe, budget: Budget) {
     case "<":
       return less(a, b, budget);
     case "<=":
-      return less(a, b, budget) || equal(a, b, budget);
+      return less(a, b, budget, true);
     case ">":
       return less(b, a, budget);
     case ">=":
-      return less(b, a, budget) || equal(a, b, budget);
+      return less(b, a, budget, true);
   }
 }
 

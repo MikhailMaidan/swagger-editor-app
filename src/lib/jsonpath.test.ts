@@ -277,6 +277,27 @@ describe("RFC 9535 JSONPath", () => {
     }
   });
 
+  it("charges string equality for long shared prefixes, including nested values", () => {
+    const text = "a".repeat(100_000);
+    const other = text.slice(0, -1) + "b";
+    const doc = {
+      items: Array.from({ length: 500 }, (_, i) => i),
+      text,
+      other,
+      left: [text],
+      right: [other],
+      early: "b" + text.slice(1),
+    };
+    for (const filter of ["$.text == $.other", "$.left != $.right"]) {
+      expect(() => values(`$.items[?${filter}]`, doc)).toThrow(
+        expect.objectContaining({ code: "limit" }) as JsonPathError,
+      );
+    }
+    expect(values("$.items[?$.text != $.early]", doc)).toHaveLength(500);
+    const smaller = { ...doc, items: doc.items.slice(0, 250) };
+    expect(values("$.items[?$.text >= $.text]", smaller)).toHaveLength(250);
+  });
+
   it("bounds query length, nesting and evaluation work", () => {
     expect(() => parseJsonPath(`$${".a".repeat(3000)}`)).toThrow(
       expect.objectContaining({ code: "limit" }) as JsonPathError,
