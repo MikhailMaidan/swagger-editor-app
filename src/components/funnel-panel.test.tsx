@@ -66,6 +66,29 @@ it.each([
     expect(screen.getByRole("searchbox")).toHaveValue("finish");
   },
 );
+it("keeps session filters when inspecting and clearing a funnel step", async () => {
+  await setup();
+  paste(events);
+  change("Find session, operation or status", "503");
+  change("Session outcome", "status");
+  click("2. finish · 1 reached");
+  expect(screen.getByText("Sessions · 0 / 2")).toBeVisible();
+  click("Clear selection");
+  expect(screen.getByRole("searchbox")).toHaveValue("503");
+  expect(screen.getByLabelText("Session outcome")).toHaveValue("status");
+  expect(screen.getByText("Sessions · 1 / 2")).toBeVisible();
+  expect(screen.getByText("A / second · #1")).toBeVisible();
+});
+it("returns to the first session page when selecting or clearing a step", async () => {
+  await setup();
+  click("Load checkout demo");
+  click("Next page");
+  click(/^1\. GET \/products · \d+ reached$/);
+  expect(screen.getByRole("button", { name: "Previous page" })).toBeDisabled();
+  click("Next page");
+  click("Clear selection");
+  expect(screen.getByRole("button", { name: "Previous page" })).toBeDisabled();
+});
 it("clears session search with Escape while keeping the funnel selection and outcome", async () => {
   await setup();
   paste(

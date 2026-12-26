@@ -377,10 +377,15 @@ export function FunnelResults({
         )}
         {view === "sessions" && (
           <SessionList
-            key={JSON.stringify([segment, selection?.label])}
+            key={segment}
             sessions={subset}
             selection={selection}
-            reset={() => setSelection(null)}
+            page={page}
+            setPage={setPage}
+            reset={() => {
+              setSelection(null);
+              setPage(0);
+            }}
             steps={steps}
           />
         )}
@@ -392,18 +397,21 @@ export function FunnelResults({
 function SessionList({
   sessions,
   selection,
+  page,
+  setPage,
   reset,
   steps,
 }: {
   sessions: FunnelSession[];
   selection: Selection | null;
+  page: number;
+  setPage: (page: number) => void;
   reset: () => void;
   steps: FunnelStep[];
 }) {
   const { t } = useI18n();
   const [search, setSearch] = useState("");
   const [outcome, setOutcome] = useState("");
-  const [page, setPage] = useState(0);
   function updateSearch(value: string) {
     setSearch(value);
     setPage(0);
