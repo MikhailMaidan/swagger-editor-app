@@ -23,6 +23,7 @@ import {
   writeFunnelProject,
 } from "@/lib/funnel-files";
 import { downloadTextFile } from "@/lib/schema-download";
+import type { TranslationKey } from "@/lib/translations";
 import { useI18n } from "./i18n-provider";
 import { FunnelResults } from "./funnel-results";
 
@@ -214,7 +215,8 @@ function FunnelEditor({
 }
 
 type Source = "events" | "har" | "project";
-type Notice = { error: boolean; text: string };
+type NoticeMessage = { key: TranslationKey; params?: Record<string, string> };
+type Notice = NoticeMessage & { error: boolean; detail?: NoticeMessage };
 export const FunnelPanel = memo(function FunnelPanel({
   getSchemaText,
 }: {
@@ -260,9 +262,10 @@ export const FunnelPanel = memo(function FunnelPanel({
     const issue = e instanceof FunnelError ? e : new FunnelError("file");
     setNotice({
       error: true,
-      text:
-        t(`funnel.error.${issue.code}`) +
-        (issue.row ? " " + t("funnel.row", { row: String(issue.row) }) : ""),
+      key: `funnel.error.${issue.code}`,
+      detail: issue.row
+        ? { key: "funnel.row", params: { row: String(issue.row) } }
+        : undefined,
     });
   }
   function load(text: string, origin: "file" | "paste") {
@@ -272,7 +275,7 @@ export const FunnelPanel = memo(function FunnelPanel({
       if (source === "project") {
         change(readFunnelProject(text));
         setSegment("");
-        setNotice({ error: false, text: t("funnel.restored") });
+        setNotice({ error: false, key: "funnel.restored" });
       } else {
         const har =
           source === "har"
@@ -289,16 +292,18 @@ export const FunnelPanel = memo(function FunnelPanel({
         setSegment("");
         setNotice({
           error: false,
-          text:
-            t("funnel.loaded", { n: String(events.length) }) +
-            (har
-              ? " " +
-                t("funnel.skipped", {
+          key: "funnel.loaded",
+          params: { n: String(events.length) },
+          detail: har
+            ? {
+                key: "funnel.skipped",
+                params: {
                   invalid: String(har.invalid),
                   unmatched: String(har.unmatched),
                   ambiguous: String(har.ambiguous),
-                })
-              : ""),
+                },
+              }
+            : undefined,
         });
       }
       if (origin === "paste") setDraft("");
@@ -343,7 +348,7 @@ export const FunnelPanel = memo(function FunnelPanel({
         )
       )
         throw new FunnelError("download");
-      setNotice({ error: false, text: t("funnel.saved") });
+      setNotice({ error: false, key: "funnel.saved" });
     } catch (e) {
       fail(e);
     }
@@ -522,7 +527,9 @@ export const FunnelPanel = memo(function FunnelPanel({
               role={notice.error ? "alert" : "status"}
               className={notice.error ? "text-red-700" : "text-emerald-800"}
             >
-              {notice.text}
+              {t(notice.key, notice.params)}
+              {notice.detail &&
+                " " + t(notice.detail.key, notice.detail.params)}
             </p>
           )}
           {project && analysis && (
@@ -541,9 +548,8 @@ export const FunnelPanel = memo(function FunnelPanel({
                       change(next);
                       setNotice({
                         error: false,
-                        text: t("funnel.catalog", {
-                          n: String(next.catalog.length),
-                        }),
+                        key: "funnel.catalog",
+                        params: { n: String(next.catalog.length) },
                       });
                     } catch (e) {
                       fail(e);

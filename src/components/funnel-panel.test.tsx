@@ -107,6 +107,22 @@ it("keeps a pasted draft through file imports and clears it only after successfu
   expect(input).toHaveValue("");
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
+it("updates existing import notices and error details when the language changes", async () => {
+  await setup();
+  paste(events);
+  expect(screen.getByRole("status")).toHaveTextContent("Imported 4 calls.");
+  act(() => setAppLanguage("ru"));
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "Импортировано вызовов — 4.",
+  );
+  act(() => setAppLanguage("en"));
+  paste('[{"session":"s","operation":"start","atMs":0,"status":200},{}]');
+  expect(screen.getByRole("alert")).toHaveTextContent("Entry 2.");
+  act(() => setAppLanguage("ru"));
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    /Проверьте поля событий.*Запись 2\./,
+  );
+});
 it("ignores a late file after loading the demo and supports Russian controls", async () => {
   await setup();
   let finish!: (s: string) => void;
