@@ -53,6 +53,22 @@ describe("funnel imports and exports", () => {
       expect.objectContaining({ code: "event", row: 2 }),
     );
   });
+  it("reports original NDJSON line numbers across leading blanks and mixed line endings", () => {
+    const input = "\uFEFF\r\n  \n" + JSON.stringify(row) + "\r\n\r";
+    for (const invalid of ["{", "{}"]) {
+      expect(() => parseFunnelEvents(input + invalid)).toThrow(
+        expect.objectContaining({ code: "event", row: 5 }),
+      );
+    }
+    expect(() =>
+      parseFunnelEvents("\n\n[" + JSON.stringify(row) + ",{}]"),
+    ).toThrow(expect.objectContaining({ code: "event", row: 2 }));
+  });
+  it("counts leading blank lines toward the NDJSON limit and allows a final newline", () => {
+    const input = "\n".repeat(49999) + JSON.stringify(row) + "\r\n";
+    expect(parseFunnelEvents(input)).toHaveLength(1);
+    expect(() => parseFunnelEvents("\n" + input)).toThrow("limit");
+  });
   it.each([
     { atMs: -1 },
     { atMs: 0.2 },

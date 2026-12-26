@@ -19,6 +19,7 @@ import {
 } from "./funnel-engine";
 
 export const maxFunnelBytes = 5 * 1024 * 1024;
+const maxEventLines = 50000;
 // Projects expand default labels and can combine several event files.
 export const maxFunnelProjectBytes = 16 * 1024 * 1024;
 export class FunnelError extends Error {
@@ -98,12 +99,16 @@ export function parseFunnelEvents(text: string, cohort = "A") {
       events = rows.map((row, i) => eventFrom(row, i + 1, cohort));
     } else {
       events = [];
-      const lines = input.split(/\r\n?|\n/, 50001);
-      if (lines.length > 50000) throw new FunnelError("limit");
+      // Split the original text so blank lines keep their source positions.
+      // Allow one extra line to detect overflow and one for a final newline.
+      const lines = text.split(/\r\n?|\n/, maxEventLines + 2);
+      if (lines.at(-1) === "") lines.pop();
+      if (lines.length > maxEventLines) throw new FunnelError("limit");
       for (const [i, line] of lines.entries()) {
-        if (!line.trim()) continue;
+        const record = line.trim();
+        if (!record) continue;
         try {
-          events.push(eventFrom(JSON.parse(line), i + 1, cohort));
+          events.push(eventFrom(JSON.parse(record), i + 1, cohort));
         } catch {
           throw new FunnelError("event", i + 1);
         }
