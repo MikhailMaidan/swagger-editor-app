@@ -53,6 +53,7 @@ import { CorsStudioPanel } from "@/components/cors-studio-panel";
 import { RpcStudioPanel } from "@/components/rpc-studio-panel";
 import { WebhookStudioPanel } from "@/components/webhook-studio-panel";
 import { TraceStudioPanel } from "@/components/trace-studio-panel";
+import { FunnelPanel } from "@/components/funnel-panel";
 import { RateLimitPanel } from "@/components/rate-limit-panel";
 import { AuthorizationPanel } from "@/components/authorization-panel";
 import { IdempotencyPanel } from "@/components/idempotency-panel";
@@ -2064,6 +2065,11 @@ export function SwaggerWorkspace({
           label: "rate.title",
         },
         { group: "quality", id: "workspace-tool-traces", label: "trace.title" },
+        {
+          group: "quality",
+          id: "workspace-tool-funnel",
+          label: "funnel.title",
+        },
         { group: "testing", id: "workspace-tool-webhook", label: "hook.title" },
         { group: "testing", id: "workspace-tool-json-rpc", label: "rpc.title" },
         { group: "testing", id: "workspace-tool-cors", label: "cors.title" },
@@ -2471,6 +2477,11 @@ export function SwaggerWorkspace({
           label: "rate.title",
         },
         { group: "quality", id: "workspace-tool-traces", label: "trace.title" },
+        {
+          group: "quality",
+          id: "workspace-tool-funnel",
+          label: "funnel.title",
+        },
         { group: "testing", id: "workspace-tool-webhook", label: "hook.title" },
         { group: "testing", id: "workspace-tool-json-rpc", label: "rpc.title" },
         { group: "testing", id: "workspace-tool-cors", label: "cors.title" },
@@ -3542,6 +3553,14 @@ export function SwaggerWorkspace({
           tabIndex={-1}
         >
           <TraceStudioPanel />
+        </div>
+
+        <div
+          className="workspace-tool scroll-mt-40 outline-none"
+          id="workspace-tool-funnel"
+          tabIndex={-1}
+        >
+          <FunnelPanel getSchemaText={toolHandlers.getSchemaText} />
         </div>
 
         <div

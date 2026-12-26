@@ -9,6 +9,7 @@ Next.js, React, TypeScript, and Tailwind CSS.
 
 ## Features
 
+- [API conversion funnels](docs/api-conversion-funnels.md) for discovering paths in HAR and JSON event logs, comparing cohorts, measuring time between steps, and inspecting individual sessions behind drop-offs
 - [API Pricing Studio](docs/api-pricing.md) for modeling usage-based plans, importing OpenAPI operations and HAR traffic, comparing monthly costs, and exporting itemized estimates
 - [API routing and load-balancing studio](docs/api-routing-studio.md) with ordered method/path/header/query rules, path and header rewrites, weighted round-robin/least-active/sticky pools, shared backend capacity, manual health and passive ejection, deterministic traffic replay, interactive backend timelines, independent policy comparisons, recorded expectations, HAR/OpenAPI imports, portable projects/reports, and standalone router SDK/CI exports
 - [Service reliability and failure-analysis studio](docs/service-reliability-studio.md) with shared failure domains, all/any/quorum dependency graphs, exhaustive finite-state availability, probability scenarios, conditional event importance, minimal cut sets and outage repairs, interactive architecture diagrams, recorded regressions, OpenAPI operation labels, portable projects/SVG/reports, and standalone SDK/CI exports
