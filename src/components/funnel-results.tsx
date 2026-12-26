@@ -8,6 +8,7 @@ import {
   type FunnelSession,
   type Outcome,
 } from "@/lib/funnel-engine";
+import { isCancelRequestShortcut } from "@/lib/keyboard-shortcut";
 import { useI18n } from "./i18n-provider";
 
 const button =
@@ -403,6 +404,10 @@ function SessionList({
   const [search, setSearch] = useState("");
   const [outcome, setOutcome] = useState("");
   const [page, setPage] = useState(0);
+  function updateSearch(value: string) {
+    setSearch(value);
+    setPage(0);
+  }
   function selectionText(label: SelectionLabel) {
     if (typeof label === "string") return label;
     const text = t(label.key, { n: String(label.n) });
@@ -437,11 +442,16 @@ function SessionList({
           {t("funnel.search")}
           <input
             type="search"
+            aria-keyshortcuts="Escape"
+            title={t("common.clearSearchShortcut")}
             className={field}
             value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(0);
+            onChange={(e) => updateSearch(e.target.value)}
+            onKeyDown={(event) => {
+              if (!search || !isCancelRequestShortcut(event)) return;
+              event.preventDefault();
+              event.stopPropagation();
+              updateSearch("");
             }}
           />
         </label>

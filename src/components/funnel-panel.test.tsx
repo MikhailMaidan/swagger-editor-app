@@ -66,6 +66,42 @@ it.each([
     expect(screen.getByRole("searchbox")).toHaveValue("finish");
   },
 );
+it("clears session search with Escape while keeping the funnel selection and outcome", async () => {
+  await setup();
+  paste(
+    JSON.stringify(
+      Array.from({ length: 12 }, (_, i) => ({
+        session: "visit-" + i,
+        operation: "start",
+        atMs: 0,
+        status: 200,
+      })),
+    ),
+  );
+  click("1. start · 12 reached");
+  change("Session outcome", "complete");
+  change("Find session, operation or status", "visit-");
+  click("Next page");
+  const input = screen.getByRole("searchbox");
+  input.focus();
+  expect(screen.getByText("11–12 / 12")).toBeVisible();
+  for (const options of [
+    { ctrlKey: true },
+    { isComposing: true },
+    { keyCode: 229 },
+  ]) {
+    expect(fireEvent.keyDown(input, { key: "Escape", ...options })).toBe(true);
+    expect(input).toHaveValue("visit-");
+  }
+  expect(fireEvent.keyDown(input, { key: "Escape" })).toBe(false);
+  expect(input).toHaveValue("");
+  expect(input).toHaveFocus();
+  expect(input).toHaveAttribute("aria-keyshortcuts", "Escape");
+  expect(screen.getByText("1–10 / 12")).toBeVisible();
+  expect(screen.getByLabelText("Session outcome")).toHaveValue("complete");
+  expect(screen.getByText("Clear selection")).toBeVisible();
+  expect(fireEvent.keyDown(input, { key: "Escape" })).toBe(true);
+});
 it("discovers transitions and turns an observed variant into editable steps", async () => {
   await setup();
   paste(events);
