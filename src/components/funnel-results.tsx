@@ -375,26 +375,26 @@ export function FunnelResults({
             />
           </>
         )}
-        {view === "sessions" && (
-          <SessionList
-            key={segment}
-            sessions={subset}
-            selection={selection}
-            page={page}
-            setPage={setPage}
-            reset={() => {
-              setSelection(null);
-              setPage(0);
-            }}
-            steps={steps}
-          />
-        )}
+        <SessionList
+          key={segment}
+          visible={view === "sessions"}
+          sessions={subset}
+          selection={selection}
+          page={page}
+          setPage={setPage}
+          reset={() => {
+            setSelection(null);
+            setPage(0);
+          }}
+          steps={steps}
+        />
       </div>
     </>
   );
 }
 
 function SessionList({
+  visible,
   sessions,
   selection,
   page,
@@ -402,6 +402,7 @@ function SessionList({
   reset,
   steps,
 }: {
+  visible: boolean;
   sessions: FunnelSession[];
   selection: Selection | null;
   page: number;
@@ -435,6 +436,8 @@ function SessionList({
           )),
     );
   }, [sessions, selection, search, outcome]);
+  // Keep the cohort's filters mounted while other result views are open.
+  if (!visible) return null;
   return (
     <>
       {selection && (

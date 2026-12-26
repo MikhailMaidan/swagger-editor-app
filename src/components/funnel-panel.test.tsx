@@ -79,6 +79,25 @@ it("keeps session filters when inspecting and clearing a funnel step", async () 
   expect(screen.getByText("Sessions · 1 / 2")).toBeVisible();
   expect(screen.getByText("A / second · #1")).toBeVisible();
 });
+it("keeps session filters across result views and resets them for another cohort", async () => {
+  await setup();
+  paste(events);
+  change("Find session, operation or status", "503");
+  change("Session outcome", "status");
+  click("Observed paths (1)");
+  expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+  click("Sessions (2)");
+  expect(screen.getByRole("searchbox")).toHaveValue("503");
+  expect(screen.getByLabelText("Session outcome")).toHaveValue("status");
+  click("Transitions (1)");
+  click("start → finish");
+  expect(screen.getByText("Sessions · 1 / 2")).toBeVisible();
+  expect(screen.getByText("A / second · #1")).toBeVisible();
+  click("A");
+  expect(screen.getByRole("searchbox")).toHaveValue("");
+  expect(screen.getByLabelText("Session outcome")).toHaveValue("");
+  expect(screen.getByText("Sessions · 2 / 2")).toBeVisible();
+});
 it("returns to the first session page when selecting or clearing a step", async () => {
   await setup();
   click("Load checkout demo");
