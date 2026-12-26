@@ -265,7 +265,7 @@ export const FunnelPanel = memo(function FunnelPanel({
         (issue.row ? " " + t("funnel.row", { row: String(issue.row) }) : ""),
     });
   }
-  function load(text: string) {
+  function load(text: string, origin: "file" | "paste") {
     reset();
     try {
       const previous = append && project ? project : undefined;
@@ -301,7 +301,7 @@ export const FunnelPanel = memo(function FunnelPanel({
               : ""),
         });
       }
-      setDraft("");
+      if (origin === "paste") setDraft("");
     } catch (e) {
       fail(e);
     }
@@ -317,7 +317,7 @@ export const FunnelPanel = memo(function FunnelPanel({
         throw new FunnelError("limit");
       setLoading(true);
       const text = await file.text();
-      if (id === token.current) load(text);
+      if (id === token.current) load(text, "file");
     } catch (e) {
       if (id === token.current) {
         setLoading(false);
@@ -496,7 +496,7 @@ export const FunnelPanel = memo(function FunnelPanel({
                   className={primary}
                   type="button"
                   disabled={!draft.trim() || loading}
-                  onClick={() => load(draft)}
+                  onClick={() => load(draft, "paste")}
                 >
                   {t("funnel.load")}
                 </button>

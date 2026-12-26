@@ -91,6 +91,22 @@ it("appends cohorts, exports all groups, restores projects and retains edits aft
   click("Download stages CSV");
   expect(screen.getByRole("alert")).toHaveTextContent("Download failed");
 });
+it("keeps a pasted draft through file imports and clears it only after successful submission", async () => {
+  await setup();
+  const input = screen.getByLabelText("Paste input");
+  change("Paste input", "unfinished");
+  fireEvent.change(screen.getByLabelText("Import from file"), {
+    target: { files: [{ size: events.length, text: async () => events }] },
+  });
+  expect(await screen.findByText("Sessions · 2 / 2")).toBeVisible();
+  expect(input).toHaveValue("unfinished");
+  click("Import pasted data");
+  expect(screen.getByRole("alert")).toBeVisible();
+  expect(input).toHaveValue("unfinished");
+  paste(events);
+  expect(input).toHaveValue("");
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
 it("ignores a late file after loading the demo and supports Russian controls", async () => {
   await setup();
   let finish!: (s: string) => void;
