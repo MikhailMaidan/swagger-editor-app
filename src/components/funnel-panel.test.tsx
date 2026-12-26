@@ -49,6 +49,23 @@ it("drills down into lost sessions, displays matched calls and compares status p
   click("Redo funnel change");
   expect(screen.getByLabelText("Status for step 2")).toHaveValue("any");
 });
+it.each([
+  ["2. finish · 1 lost", "2. finish · Потеряно — 1"],
+  ["2. finish · 1 reached", "2. finish · Дошли — 1"],
+  ["Path 1 · 2", "Путь 1"],
+])(
+  "translates the active %s selection without resetting session search",
+  async (name, translated) => {
+    await setup();
+    paste(events);
+    if (name.startsWith("Path")) click("Observed paths (1)");
+    click(name);
+    change("Find session, operation or status", "finish");
+    act(() => setAppLanguage("ru"));
+    expect(screen.getByText(translated)).toBeVisible();
+    expect(screen.getByRole("searchbox")).toHaveValue("finish");
+  },
+);
 it("discovers transitions and turns an observed variant into editable steps", async () => {
   await setup();
   paste(events);

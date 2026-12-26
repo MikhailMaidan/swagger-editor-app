@@ -54,7 +54,11 @@ function Pagination({
   );
 }
 
-type Selection = { label: string; test: (s: FunnelSession) => boolean };
+type SelectionLabel =
+  | string
+  | { key: "funnel.path"; n: number }
+  | { key: "funnel.reached" | "funnel.lost"; n: number; name: string };
+type Selection = { label: SelectionLabel; test: (s: FunnelSession) => boolean };
 type Report = ReturnType<typeof funnelReport>;
 export function FunnelResults({
   report,
@@ -85,7 +89,7 @@ export function FunnelResults({
     report.cohorts.find((c) => c.cohort === segment) ?? report.overall;
   const ms = (v: number | null) =>
     v === null ? "—" : v + " " + t("funnel.ms");
-  function inspect(label: string, test: Selection["test"]) {
+  function inspect(label: SelectionLabel, test: Selection["test"]) {
     setSelection({ label, test });
     setView("sessions");
     setPage(0);
@@ -191,7 +195,10 @@ export function FunnelResults({
                   className="py-1 font-bold text-teal-200 underline underline-offset-2"
                   aria-label={name + " · " + reached}
                   onClick={() =>
-                    inspect(name + " · " + reached, (s) => s.matched.length > i)
+                    inspect(
+                      { key: "funnel.reached", name, n: stage.reached },
+                      (s) => s.matched.length > i,
+                    )
                   }
                 >
                   {reached}
@@ -203,7 +210,10 @@ export function FunnelResults({
                   className="py-1 text-amber-200 underline underline-offset-2 disabled:text-slate-400 disabled:no-underline"
                   aria-label={name + " · " + lost}
                   onClick={() =>
-                    inspect(name + " · " + lost, (s) => s.matched.length === i)
+                    inspect(
+                      { key: "funnel.lost", name, n: stage.lost },
+                      (s) => s.matched.length === i,
+                    )
                   }
                 >
                   {lost}
@@ -264,7 +274,7 @@ export function FunnelResults({
                         className={button}
                         onClick={() =>
                           inspect(
-                            name,
+                            { key: "funnel.path", n: index },
                             (s) =>
                               s.events.length === operations.length &&
                               s.events.every(
@@ -393,6 +403,11 @@ function SessionList({
   const [search, setSearch] = useState("");
   const [outcome, setOutcome] = useState("");
   const [page, setPage] = useState(0);
+  function selectionText(label: SelectionLabel) {
+    if (typeof label === "string") return label;
+    const text = t(label.key, { n: String(label.n) });
+    return label.key === "funnel.path" ? text : label.name + " · " + text;
+  }
   const rows = useMemo(() => {
     const q = search.toLowerCase().trim();
     return sessions.filter(
@@ -411,7 +426,7 @@ function SessionList({
     <>
       {selection && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-violet-50 p-2 text-xs">
-          <span className="break-all">{selection.label}</span>
+          <span className="break-all">{selectionText(selection.label)}</span>
           <button type="button" className={button} onClick={reset}>
             {t("funnel.clear")}
           </button>
