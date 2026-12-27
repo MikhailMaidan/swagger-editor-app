@@ -127,6 +127,20 @@ export function parseHarCapture(
     : { ok: false, issue: "no-requests" };
 }
 
+export function harTime(value: unknown) {
+  if (typeof value !== "string" || value.length > 64) return NaN;
+  const stamp =
+    /^(\d{4})-(\d\d)-(\d\d)T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/i.exec(
+      value,
+    );
+  if (!stamp) return NaN;
+  // Date.parse normalizes dates like February 30 to a day in March.
+  const days = new Date(
+    Date.UTC(Number(stamp[1]), Number(stamp[2]), 0),
+  ).getUTCDate();
+  return Number(stamp[3]) > days ? NaN : Date.parse(value);
+}
+
 export function validHarPrefix(prefix: string) {
   return (
     prefix === "" ||

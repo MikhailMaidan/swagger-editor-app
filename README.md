@@ -9,6 +9,7 @@ Next.js, React, TypeScript, and Tailwind CSS.
 
 ## Features
 
+- [API capacity and autoscaling planner](docs/api-capacity-planner.md) for comparing fixed and adaptive replica pools, replaying synthetic or recorded traffic, inspecting queues and latency, estimating running costs, and finding the smallest pool that meets service goals
 - [API conversion funnels](docs/api-conversion-funnels.md) for discovering paths in HAR and JSON event logs, comparing cohorts, measuring time between steps, and inspecting individual sessions behind drop-offs
 - [API Pricing Studio](docs/api-pricing.md) for modeling usage-based plans, importing OpenAPI operations and HAR traffic, comparing monthly costs, and exporting itemized estimates
 - [API routing and load-balancing studio](docs/api-routing-studio.md) with ordered method/path/header/query rules, path and header rewrites, weighted round-robin/least-active/sticky pools, shared backend capacity, manual health and passive ejection, deterministic traffic replay, interactive backend timelines, independent policy comparisons, recorded expectations, HAR/OpenAPI imports, portable projects/reports, and standalone router SDK/CI exports

@@ -9,6 +9,7 @@ import { rpcTranslations } from "./rpc-translations";
 import { webhookTranslations } from "./webhook-translations";
 import { traceTranslations } from "./trace-translations";
 import { funnelTranslations } from "./funnel-translations";
+import { capacityTranslations } from "./capacity-translations";
 import { rateTranslations } from "./rate-translations";
 import { authzTranslations } from "./authz-translations";
 import { idempotencyTranslations } from "./idempotency-translations";
@@ -53,6 +54,7 @@ export const translations = {
     ...webhookTranslations.en,
     ...traceTranslations.en,
     ...funnelTranslations.en,
+    ...capacityTranslations.en,
     ...rateTranslations.en,
     ...authzTranslations.en,
     ...idempotencyTranslations.en,
@@ -5367,6 +5369,7 @@ export const translations = {
     ...webhookTranslations.ru,
     ...traceTranslations.ru,
     ...funnelTranslations.ru,
+    ...capacityTranslations.ru,
     ...rateTranslations.ru,
     ...authzTranslations.ru,
     ...idempotencyTranslations.ru,
