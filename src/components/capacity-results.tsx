@@ -321,6 +321,10 @@ function Requests({ runs }: { runs: CapacityRun[] }) {
   const [op, setOp] = useState("");
   const [page, setPage] = useState(0);
   const run = runs[plan];
+  function filterOperation(operation: string) {
+    setOp(operation);
+    setPage(0);
+  }
   const rows = useMemo(
     () =>
       run.calls.filter(
@@ -367,8 +371,18 @@ function Requests({ runs }: { runs: CapacityRun[] }) {
           <tbody>
             {run.operations.map((o) => (
               <tr key={o.operation}>
-                <th className="min-w-40 break-all text-left font-mono">
-                  {o.operation}
+                <th scope="row" className="min-w-40 text-left font-mono">
+                  <button
+                    type="button"
+                    className="rounded px-2 py-1.5 text-left break-all text-violet-800 underline underline-offset-2 hover:bg-violet-50 aria-pressed:bg-violet-100"
+                    title={t("cap.filterOp")}
+                    aria-pressed={op === o.operation}
+                    onClick={() =>
+                      filterOperation(op === o.operation ? "" : o.operation)
+                    }
+                  >
+                    {o.operation}
+                  </button>
                 </th>
                 <td className={cell}>{o.requests}</td>
                 <td className={cell}>{o.p95Ms ?? "—"}</td>
@@ -386,10 +400,7 @@ function Requests({ runs }: { runs: CapacityRun[] }) {
           <select
             className={field}
             value={op}
-            onChange={(e) => {
-              setOp(e.target.value);
-              setPage(0);
-            }}
+            onChange={(e) => filterOperation(e.target.value)}
           >
             <option value="">{t("cap.all")}</option>
             {run.operations.map((o) => (

@@ -82,6 +82,35 @@ it("sizes a burst, applies a passing plan, and invalidates stale sizing", async 
   click("Undo capacity edit");
   expect(plan("A").getByLabelText("Replicas")).toHaveValue(2);
 });
+it("filters calls from operation results while keeping the plan and outcome", async () => {
+  await setup();
+  click("Load flash sale demo");
+  fireEvent.click(screen.getByText("Inspect operations and requests"));
+  click("Plan B");
+  change("Request outcome", "served");
+  click("Next calls");
+  const orders = screen.getByRole("button", { name: "POST /orders" });
+  fireEvent.click(orders);
+  expect(orders).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByLabelText("Filter by operation")).toHaveValue(
+    "POST /orders",
+  );
+  expect(screen.getByRole("button", { name: "Previous calls" })).toBeDisabled();
+  const requests = within(
+    screen.getByRole("table", { name: "Inspect operations and requests" }),
+  );
+  expect(requests.getAllByText("POST /orders")).toHaveLength(20);
+  expect(requests.queryByText("GET /catalog")).toBeNull();
+  fireEvent.click(orders);
+  expect(orders).toHaveAttribute("aria-pressed", "false");
+  expect(screen.getByLabelText("Filter by operation")).toHaveValue("");
+  expect(screen.getByLabelText("Request outcome")).toHaveValue("served");
+  expect(screen.getByRole("button", { name: "Plan B" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect(requests.getAllByText("GET /catalog")).toHaveLength(20);
+});
 it("inspects outcomes, exports and restores a plan without modifying a pasted draft on failure", async () => {
   await setup();
   fireEvent.click(screen.getByText("Import workload or restore plan"));
