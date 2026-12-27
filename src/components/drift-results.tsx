@@ -203,11 +203,15 @@ export function DriftResults({
       (!group || r.group === group) &&
       r.label.toLowerCase().includes(search),
   );
-  const start =
-    Math.min(page, Math.max(0, Math.ceil(matches.length / pageSize) - 1)) *
-    pageSize;
+  // Rule changes and exclusions can move the inspected field to another page.
+  const selectedIndex = matches.findIndex((r) => r.key === selected);
+  const currentPage =
+    selectedIndex >= 0
+      ? Math.floor(selectedIndex / pageSize)
+      : Math.min(page, Math.max(0, Math.ceil(matches.length / pageSize) - 1));
+  const start = currentPage * pageSize;
   const visible = matches.slice(start, start + pageSize);
-  const active = visible.find((r) => r.key === selected) ?? visible[0];
+  const active = matches[selectedIndex] ?? visible[0];
   function jump(next = 0) {
     setPage(next);
     select("");
@@ -335,7 +339,7 @@ export function DriftResults({
                 type="button"
                 className={action}
                 disabled={!start}
-                onClick={() => jump(start / pageSize - 1)}
+                onClick={() => jump(currentPage - 1)}
               >
                 {t("drift.previous")}
               </button>
@@ -350,13 +354,19 @@ export function DriftResults({
                 type="button"
                 className={action}
                 disabled={start + visible.length === matches.length}
-                onClick={() => jump(start / pageSize + 1)}
+                onClick={() => jump(currentPage + 1)}
               >
                 {t("drift.next")}
               </button>
             </div>
           </div>
-          <FieldDetails row={active} toggle={toggle} />
+          <FieldDetails
+            row={active}
+            toggle={(key) => {
+              select(key);
+              toggle(key);
+            }}
+          />
         </div>
       ) : (
         <p className={hint}>{t("drift.noMatch")}</p>

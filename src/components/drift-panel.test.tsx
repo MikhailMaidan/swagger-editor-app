@@ -107,6 +107,17 @@ it("paginates many fields and retains the selection when inspecting a path", () 
   ).toBeVisible();
   click("Previous fields");
   expect(screen.getByText("1–15 of 23")).toBeVisible();
+  click(/Inspect.*field0/);
+  click("Exclude this field");
+  expect(screen.getByText("16–23 of 23")).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: /Inspect.*field0/ }),
+  ).toHaveAttribute("aria-pressed", "true");
+  click("Restore this field");
+  expect(screen.getByText("1–15 of 23")).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: /Inspect.*field0/ }),
+  ).toHaveAttribute("aria-pressed", "true");
 });
 it("discards a late file read and renders the Russian interface", async () => {
   let finish!: (data: string) => void;
