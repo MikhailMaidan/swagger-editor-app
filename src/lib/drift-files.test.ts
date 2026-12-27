@@ -84,6 +84,18 @@ it("rejects forged thresholds, detached children, invalid statistics, exclusions
   fields.shift();
   expect(restore).toThrow("project");
 });
+it("exports eligible parent counts even when a field is absent from one batch", () => {
+  const before = batchProfile('[{"items":[{"old":1},null,{}]}]', "json");
+  const after = batchProfile(
+    '[{"items":[{"new":2},{"new":3},{},false]}]',
+    "json",
+  );
+  const { rows } = compareDrift(before, after, emptyDrift().policy, []);
+  const csv = driftCsv(rows);
+  // Only the two baseline objects and three candidate objects can own a field.
+  expect(csv).toContain('"removed","1","0","2","3","0","0"');
+  expect(csv).toContain('"added","0","2","2","3","0","0"');
+});
 it("guards formula-like labels in CSV", () => {
   const p = batchProfile('{"group":"=label","body":1}', "grouped");
   expect(driftCsv(compareDrift(p, p, driftDemo().policy, []).rows)).toContain(

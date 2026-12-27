@@ -198,6 +198,17 @@ export function readDriftProject(text: string): DriftProject {
 }
 
 export function driftCsv(rows: DriftRow[]) {
+  const byKey = new Map(rows.map((row) => [row.key, row]));
+  function parentCount(row: DriftRow, side: "before" | "after") {
+    const observation = row[side];
+    if (observation) return observation.eligible;
+    // A missing property can still have eligible objects on this side.
+    const path = (row.before ?? row.after)?.path;
+    if (!path || typeof path.at(-1) !== "string") return 0;
+    const parent = fieldKey({ group: row.group, path: path.slice(0, -1) });
+    return byKey.get(parent)?.[side]?.counts.object ?? 0;
+  }
+
   const table = createExplorerTable(
     rows.map((r) => ({
       group: r.group,
@@ -210,8 +221,8 @@ export function driftCsv(rows: DriftRow[]) {
         .join(", "),
       baselineCount: r.before?.n ?? 0,
       candidateCount: r.after?.n ?? 0,
-      baselineParents: r.before?.eligible ?? 0,
-      candidateParents: r.after?.eligible ?? 0,
+      baselineParents: parentCount(r, "before"),
+      candidateParents: parentCount(r, "after"),
       baselineNulls: r.before?.counts.null ?? 0,
       candidateNulls: r.after?.counts.null ?? 0,
     })),
