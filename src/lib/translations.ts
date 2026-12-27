@@ -10,6 +10,7 @@ import { webhookTranslations } from "./webhook-translations";
 import { traceTranslations } from "./trace-translations";
 import { funnelTranslations } from "./funnel-translations";
 import { capacityTranslations } from "./capacity-translations";
+import { driftTranslations } from "./drift-translations";
 import { rateTranslations } from "./rate-translations";
 import { authzTranslations } from "./authz-translations";
 import { idempotencyTranslations } from "./idempotency-translations";
@@ -55,6 +56,7 @@ export const translations = {
     ...traceTranslations.en,
     ...funnelTranslations.en,
     ...capacityTranslations.en,
+    ...driftTranslations.en,
     ...rateTranslations.en,
     ...authzTranslations.en,
     ...idempotencyTranslations.en,
@@ -5370,6 +5372,7 @@ export const translations = {
     ...traceTranslations.ru,
     ...funnelTranslations.ru,
     ...capacityTranslations.ru,
+    ...driftTranslations.ru,
     ...rateTranslations.ru,
     ...authzTranslations.ru,
     ...idempotencyTranslations.ru,
