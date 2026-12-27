@@ -44,6 +44,18 @@ it("guides two imports, explains drift, excludes a field and promotes a new base
   paste("[2,2,2,2,2]");
   expect(screen.getByText("Passed")).toBeVisible();
 });
+it("shows zero presence for missing properties only when parent objects exist", () => {
+  paste('[{"items":[{"old":1,"nested":{"child":true}},null,{}]}]');
+  paste('[{"items":[{"new":2},{},false,{}]}]');
+  const presence = () =>
+    within(screen.getByRole("row", { name: /^Presence/ })).getAllByRole("cell");
+  change("Search field paths", "old");
+  expect(presence()[1]).toHaveTextContent("0% (0/3)");
+  change("Search field paths", "new");
+  expect(presence()[0]).toHaveTextContent("0% (0/2)");
+  change("Search field paths", "child");
+  expect(presence()[1]).toHaveTextContent("—");
+});
 it("filters groups and fields, shows denominators and lets users change rules without stale results", () => {
   click("Load order drift demo");
   change("Response group", "GET /health · 200");

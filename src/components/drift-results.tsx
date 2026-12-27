@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { createDriftParentLookup } from "@/lib/drift-files";
 import {
   kinds,
   measures,
@@ -77,13 +78,16 @@ function RateBar({
 }
 function FieldDetails({
   row,
+  rows,
   toggle,
 }: {
   row: DriftRow;
+  rows: DriftRow[];
   toggle: (key: string) => void;
 }) {
   const { t } = useI18n();
   const observations = [row.before, row.after];
+  const parentCount = useMemo(() => createDriftParentLookup(rows), [rows]);
   return (
     <section className={card} aria-label={t("drift.details")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -129,7 +133,16 @@ function FieldDetails({
                     <th scope="row">{t(`drift.${k}`)}</th>
                     {observations.map((f, i) => (
                       <td key={i}>
-                        {f ? <RateBar data={ratio(f, k)} baseline={!i} /> : "—"}
+                        {f ? (
+                          <RateBar data={ratio(f, k)} baseline={!i} />
+                        ) : k === "presence" ? (
+                          <RateBar
+                            data={[0, parentCount(row, i ? "after" : "before")]}
+                            baseline={!i}
+                          />
+                        ) : (
+                          "—"
+                        )}
                       </td>
                     ))}
                   </tr>
@@ -367,6 +380,7 @@ export function DriftResults({
           </div>
           <FieldDetails
             row={active}
+            rows={rows}
             toggle={(key) => {
               select(key);
               toggle(key);
