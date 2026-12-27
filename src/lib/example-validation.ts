@@ -1,6 +1,7 @@
 import YAML, { isAlias, isMap, isScalar, isSeq } from "yaml";
 import type { Node as YamlNode } from "yaml";
 import { isMultipleOf } from "./number-constraints";
+import { countCodePoints } from "./text-encoding";
 
 export type ExampleValidationKind =
   "header" | "parameter" | "request-body" | "response" | "schema";
@@ -320,26 +321,6 @@ function formatParamValue(value: unknown) {
   return text.length > MAX_PARAM_VALUE_LENGTH
     ? `${text.slice(0, MAX_PARAM_VALUE_LENGTH)}…`
     : text;
-}
-
-function countCodePoints(value: string) {
-  let count = 0;
-
-  for (let index = 0; index < value.length; index += 1) {
-    const code = value.charCodeAt(index);
-
-    if (code >= 0xd800 && code <= 0xdbff && index + 1 < value.length) {
-      const next = value.charCodeAt(index + 1);
-
-      if (next >= 0xdc00 && next <= 0xdfff) {
-        index += 1;
-      }
-    }
-
-    count += 1;
-  }
-
-  return count;
 }
 
 function getPattern(pattern: string) {

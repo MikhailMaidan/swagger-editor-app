@@ -10,6 +10,7 @@ import {
   testLinearRegExp,
   type LinearRegExp,
 } from "./linear-regexp";
+import { countCodePoints } from "./text-encoding";
 
 export type JsonPathValue =
   | null
@@ -34,7 +35,7 @@ export class JsonPathError extends Error {
 
   /** Convert the parser's UTF-16 offset to a one-based Unicode character number. */
   characterNumber(query: string) {
-    return Array.from(query.slice(0, this.position)).length + 1;
+    return countCodePoints(query.slice(0, this.position)) + 1;
   }
 }
 
@@ -740,7 +741,7 @@ function callFunction(
       const v = valueOf(expr.args[0], current, root, budget);
       if (typeof v === "string") {
         spend(budget, v.length / STEPS_PER_WORK);
-        return Array.from(v).length;
+        return countCodePoints(v);
       }
       if (Array.isArray(v)) return v.length;
       if (v === NOTHING || !isObject(v)) return NOTHING;

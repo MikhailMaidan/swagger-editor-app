@@ -1,7 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { decodeUtf8, encodeUtf8, getByteSize } from "./text-encoding";
+import {
+  countCodePoints,
+  decodeUtf8,
+  encodeUtf8,
+  getByteSize,
+} from "./text-encoding";
 
 describe("text-encoding helpers", () => {
+  it.each([
+    ["", 0],
+    ["a😀🚀b", 4],
+    ["e\u0301", 2],
+    ["\ud800a\udc00", 3],
+  ] as const)("counts Unicode code points in %j", (value, expected) => {
+    expect(countCodePoints(value)).toBe(expected);
+  });
+
   it("measures the UTF-8 byte length of a string", () => {
     expect(getByteSize("")).toBe(0);
     expect(getByteSize("hello")).toBe(5);

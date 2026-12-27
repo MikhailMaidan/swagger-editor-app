@@ -119,6 +119,15 @@ describe("RFC 9535 JSONPath", () => {
     expect(translateIRegexp("\\d")).toBeNull();
   });
 
+  it("counts code points in string length filters and error positions", () => {
+    const strings = ["", "😀", "a🚀", "e\u0301", "abc"];
+    expect(values("$[?length(@) == 2]", strings)).toEqual(["a🚀", "e\u0301"]);
+    const query = "$.😀🚀[";
+    expect(
+      new JsonPathError("syntax", query.length).characterNumber(query),
+    ).toBe(6);
+  });
+
   it("compares strings by Unicode scalar value and treats missing as Nothing", () => {
     // U+FF61 sorts after U+1F600 in UTF-16 units but before it by code point.
     expect(values("$[?@ < '😀']", ["｡", "\u{1f601}"])).toEqual(["｡"]);
