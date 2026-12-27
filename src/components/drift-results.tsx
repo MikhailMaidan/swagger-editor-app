@@ -194,15 +194,18 @@ export function DriftResults({
   const [query, setQuery] = useState("");
   const [selected, select] = useState("");
   const [page, setPage] = useState(0);
-  const { rows, counts, verdict } = result;
+  const { rows, verdict } = result;
   const groups = [...new Set(rows.map((r) => r.group))].sort();
   const search = query.toLowerCase().trim();
-  const matches = rows.filter(
+  const scoped = rows.filter(
     (r) =>
-      (filter === "all" || r.status === filter) &&
-      (!group || r.group === group) &&
-      r.label.toLowerCase().includes(search),
+      (!group || r.group === group) && r.label.toLowerCase().includes(search),
   );
+  // Count before filtering by status so each button shows what it would reveal.
+  const counts: Partial<Record<DriftStatus, number>> = {};
+  for (const { status } of scoped) counts[status] = (counts[status] ?? 0) + 1;
+  const matches =
+    filter === "all" ? scoped : scoped.filter((r) => r.status === filter);
   // Rule changes and exclusions can move the inspected field to another page.
   const selectedIndex = matches.findIndex((r) => r.key === selected);
   const currentPage =
@@ -239,9 +242,9 @@ export function DriftResults({
               jump();
             }}
           >
-            {t(`drift.${k}`)}
+            {t(`drift.${k}`)}{" "}
             <span className="block text-lg">
-              {k === "all" ? rows.length : counts[k]}
+              {k === "all" ? scoped.length : (counts[k] ?? 0)}
             </span>
           </button>
         ))}
@@ -259,7 +262,9 @@ export function DriftResults({
           >
             <option value="">{t("drift.allGroups")}</option>
             {groups.map((g) => (
-              <option key={g}>{g}</option>
+              <option key={g} value={g}>
+                {g}
+              </option>
             ))}
           </select>
         </label>

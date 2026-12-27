@@ -48,6 +48,10 @@ profiles. Use comparable traffic windows, client populations and request mixes.
 
 ## Interpret the results
 
+Status counts follow the selected response group and field search. Each button
+shows how many fields it would reveal. The verdict and exports always cover
+the full comparison.
+
 The root is `$`. Object keys use quoted brackets. Each `[*]` pools all
 elements at that array level. A longer list contributes more item observations.
 Presence means the fraction of eligible parent **objects** containing the key.

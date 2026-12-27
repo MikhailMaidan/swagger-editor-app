@@ -47,10 +47,16 @@ it("guides two imports, explains drift, excludes a field and promotes a new base
 it("filters groups and fields, shows denominators and lets users change rules without stale results", () => {
   click("Load order drift demo");
   change("Response group", "GET /health · 200");
+  expect(screen.getByRole("button", { name: "All fields 2" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Alerts 0" })).toBeVisible();
+  expect(screen.getByText("Drift detected")).toBeVisible();
   click(/^Alerts/);
   expect(screen.getByText("No matching fields.")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Stable 2" })).toBeVisible();
   change("Response group", "");
   change("Search field paths", "discount");
+  expect(screen.getByRole("button", { name: "All fields 1" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Alerts 1" })).toBeVisible();
   click(/Inspect.*discount/);
   expect(screen.getByText("(60/100)")).toBeVisible();
   fireEvent.click(screen.getByText("Alert rules"));
@@ -64,6 +70,19 @@ it("filters groups and fields, shows denominators and lets users change rules wi
   expect(screen.getByText("Insufficient comparable data")).toBeVisible();
   change(/Minimum observations/, "5");
   expect(screen.getByText("Drift detected")).toBeVisible();
+});
+it("keeps exact group labels when filtering grouped NDJSON", () => {
+  change("Response input format", "grouped");
+  const data = [
+    '{"group":"order  history","body":{"items":[]}}',
+    '{"group":"order history","body":{"total":42}}',
+  ].join("\n");
+  paste(data);
+  paste(data);
+  change("Response group", "order  history");
+  expect(screen.getByLabelText("Response group")).toHaveValue("order  history");
+  expect(screen.getByRole("button", { name: /Inspect.*items/ })).toBeVisible();
+  expect(screen.queryByRole("button", { name: /Inspect.*total/ })).toBeNull();
 });
 it("round trips projects, rejects bad paste atomically and exports reports", () => {
   click("Load order drift demo");
