@@ -56,6 +56,7 @@ import { TraceStudioPanel } from "@/components/trace-studio-panel";
 import { FunnelPanel } from "@/components/funnel-panel";
 import { CapacityPanel } from "@/components/capacity-panel";
 import { DriftPanel } from "@/components/drift-panel";
+import { MaintenancePanel } from "@/components/maintenance-panel";
 import { RateLimitPanel } from "@/components/rate-limit-panel";
 import { AuthorizationPanel } from "@/components/authorization-panel";
 import { IdempotencyPanel } from "@/components/idempotency-panel";
@@ -2078,6 +2079,11 @@ export function SwaggerWorkspace({
           label: "cap.title",
         },
         { group: "quality", id: "workspace-tool-drift", label: "drift.title" },
+        {
+          group: "quality",
+          id: "workspace-tool-maintenance",
+          label: "maint.title",
+        },
         { group: "testing", id: "workspace-tool-webhook", label: "hook.title" },
         { group: "testing", id: "workspace-tool-json-rpc", label: "rpc.title" },
         { group: "testing", id: "workspace-tool-cors", label: "cors.title" },
@@ -2496,6 +2502,11 @@ export function SwaggerWorkspace({
           label: "cap.title",
         },
         { group: "quality", id: "workspace-tool-drift", label: "drift.title" },
+        {
+          group: "quality",
+          id: "workspace-tool-maintenance",
+          label: "maint.title",
+        },
         { group: "testing", id: "workspace-tool-webhook", label: "hook.title" },
         { group: "testing", id: "workspace-tool-json-rpc", label: "rpc.title" },
         { group: "testing", id: "workspace-tool-cors", label: "cors.title" },
@@ -3591,6 +3602,14 @@ export function SwaggerWorkspace({
           tabIndex={-1}
         >
           <DriftPanel getSchemaText={toolHandlers.getSchemaText} />
+        </div>
+
+        <div
+          className="workspace-tool scroll-mt-40 outline-none"
+          id="workspace-tool-maintenance"
+          tabIndex={-1}
+        >
+          <MaintenancePanel getSchemaText={toolHandlers.getSchemaText} />
         </div>
 
         <div

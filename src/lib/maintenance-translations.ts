@@ -1,0 +1,281 @@
+export const maintenanceTranslations = {
+  en: {
+    "maint.title": "API maintenance window planner",
+    "maint.intro":
+      "Find a low-traffic time for a migration or outage. Compare complete windows from previous weeks, weigh critical operations and check team availability.",
+    "maint.privacy":
+      "Local estimates only. No requests, notifications or calendar changes. Save before reloading. Exports may contain operation names, traffic volumes and schedules.",
+    "maint.demo": "Load store maintenance demo",
+    "maint.undo": "Undo planner edit",
+    "maint.redo": "Redo planner edit",
+    "maint.clear": "Clear plan",
+    "maint.import": "Import traffic or restore a plan",
+    "maint.source": "Traffic source",
+    "maint.hours": "Hourly counts · NDJSON",
+    "maint.log": "Access logs with editor OpenAPI",
+    "maint.har": "HAR with editor OpenAPI",
+    "maint.project": "Saved maintenance plan",
+    "maint.prefix": "Strip path prefix",
+    "maint.hoursHelp":
+      "One object per UTC hour. Include a timestamp with a zone and counts by operation. An empty counts object records a quiet hour. A missing hour means unknown traffic.",
+    "maint.captureHelp":
+      "Match method and path across all hosts against the current editor. Unmatched, ambiguous and unreadable entries are skipped. Only hours containing matched traffic count as observed. A partial capture can understate demand.",
+    "maint.logHelp":
+      "Accepts Apache or Nginx logs and JSON lines with time, method, path and status.",
+    "maint.restoreHelp":
+      "Restore hourly totals, weights, scheduling rules and blackouts.",
+    "maint.replace":
+      "Import replaces the current plan. Use undo to return to it.",
+    "maint.paste": "Paste maintenance data",
+    "maint.load": "Import maintenance data",
+    "maint.file": "Open maintenance file",
+    "maint.reading": "Reading file…",
+    "maint.loaded": "Maintenance plan loaded.",
+    "maint.history": "Traffic history · UTC",
+    "maint.coverage":
+      "{observed} of {total} hours observed · {ops} operations · {skipped} skipped entries",
+    "maint.rules": "Planning rules",
+    "maint.start": "Search from (UTC)",
+    "maint.days": "Days to search",
+    "maint.duration": "Duration in hours",
+    "maint.minimum": "Minimum past windows",
+    "maint.metric": "Rank by weighted impact",
+    "maint.mean": "Mean",
+    "maint.p90": "90th percentile",
+    "maint.worst": "Worst case",
+    "maint.budget": "Impact limit (optional)",
+    "maint.forecast":
+      "Each start uses the same UTC weekday and hour in past weeks. Only complete windows count. Impact is the sum of requests multiplied by each operation’s weight. The limit applies to the ranking metric.",
+    "maint.team": "Team availability and blackouts",
+    "maint.zone": "Team time zone",
+    "maint.from": "Available from",
+    "maint.until": "Available until",
+    "maint.teamHelp":
+      "Use a time zone such as Europe/Belgrade. Equal hours allow the whole day. Overnight shifts are supported. Every part of the window must fall on a checked local day.",
+    "maint.Mon": "Mon",
+    "maint.Tue": "Tue",
+    "maint.Wed": "Wed",
+    "maint.Thu": "Thu",
+    "maint.Fri": "Fri",
+    "maint.Sat": "Sat",
+    "maint.Sun": "Sun",
+    "maint.add": "Add blackout",
+    "maint.freezeStart": "Blackout {n} start (UTC)",
+    "maint.freezeEnd": "Blackout {n} end (UTC)",
+    "maint.remove": "Remove blackout {n}",
+    "maint.weights": "Operation weights",
+    "maint.weightsHelp":
+      "Use 1 for normal traffic, higher values for more costly interruptions and 0 to exclude an operation. Observed hours remain the same.",
+    "maint.equal": "Set all weights to 1",
+    "maint.results": "Maintenance recommendations",
+    "maint.eligible": "Eligible",
+    "maint.staff": "Outside shifts",
+    "maint.blocked": "Blackout",
+    "maint.sparse": "Too little history",
+    "maint.budgetIssue": "Over limit",
+    "maint.counts":
+      "{n} of {total} starts qualify. A start can have more than one issue.",
+    "maint.none": "No start meets all rules. Inspect the calendar to see why.",
+    "maint.shortlist": "Best non-overlapping windows · UTC",
+    "maint.score": "Impact",
+    "maint.requests": "Mean requests",
+    "maint.samples": "Past windows",
+    "maint.choose": "Inspect {time} UTC",
+    "maint.map": "Start times · UTC",
+    "maint.mapHelp":
+      "Each cell is a possible start. Choose a cell or use the arrow keys. Darker green means higher eligible impact.",
+    "maint.prev": "Previous week",
+    "maint.next": "Next week",
+    "maint.issues": "Restricted",
+    "maint.date": "Date",
+    "maint.best": "Show best window",
+    "maint.detail": "Window details",
+    "maint.selected": "Selected",
+    "maint.pinned": "Pinned",
+    "maint.pin": "Pin for comparison",
+    "maint.unpin": "Unpin window",
+    "maint.change": "Impact difference vs pinned window",
+    "maint.noEvidence":
+      "No complete historical match for this time and duration.",
+    "maint.evidence": "Historical windows · UTC",
+    "maint.observations":
+      "{n} of {total} possible historical windows were complete.",
+    "maint.operation": "Operation",
+    "maint.weight": "Weight",
+    "maint.share": "Mean impact by operation",
+    "maint.excluded": "Excluded",
+    "maint.calls": "Requests",
+    "maint.metricLabel": "Measure",
+    "maint.calendar": "Download tentative event (.ics)",
+    "maint.calendarHelp":
+      "Only eligible starts can be exported as a tentative calendar event. Review the estimate before scheduling.",
+    "maint.save": "Save maintenance plan",
+    "maint.report": "Download planning report",
+    "maint.csv": "Download all starts (CSV)",
+    "maint.downloaded": "Download started.",
+    "maint.error.history":
+      "Check the traffic data. Use up to 26 weeks of history between 2000 and 2099.",
+    "maint.error.settings":
+      "Use whole numbers in the indicated ranges, select a weekday and enter a nonnegative limit or leave it blank.",
+    "maint.error.start":
+      "Choose a valid UTC search period between 2000 and 2099.",
+    "maint.error.overlap": "Start the search after the last observed hour.",
+    "maint.error.zone": "Enter a time zone recognized by this browser.",
+    "maint.error.freeze": "Blackout {row} needs a valid end after its start.",
+    "maint.error.weights":
+      "Use whole weights from 0 to 100 and keep at least one operation enabled.",
+    "maint.error.hours":
+      "Check line {row}. Hours must be unique and aligned to UTC hours. Counts must be whole numbers from 0 to 100,000,000.",
+    "maint.error.source":
+      "Open a valid API definition with operations in the editor.",
+    "maint.error.prefix": "Use a prefix such as /api or leave it blank.",
+    "maint.error.empty":
+      "No usable traffic found. Check operation names, timestamps and path prefix.",
+    "maint.error.file": "Could not read the selected data format.",
+    "maint.error.limit":
+      "Limit exceeded. Use up to 8 MiB, 20,000 log entries, 500 editor operations and 50 traffic labels of up to 200 characters. HAR allows 5 MiB and 5,000 entries.",
+    "maint.error.project":
+      "Invalid maintenance plan. Check the history and rules.",
+    "maint.error.download": "Could not start the download.",
+  },
+  ru: {
+    "maint.title": "Планировщик окон обслуживания API",
+    "maint.intro":
+      "Подберите период низкой нагрузки для миграции или остановки API. Сравните полные окна прошлых недель с учётом важности операций и графика команды.",
+    "maint.privacy":
+      "Локальная оценка без запросов, уведомлений и изменений календаря. Сохраните проект до перезагрузки. Экспорт может содержать имена операций, объёмы трафика и расписания.",
+    "maint.demo": "Загрузить пример магазина",
+    "maint.undo": "Отменить правку плана",
+    "maint.redo": "Повторить правку плана",
+    "maint.clear": "Очистить план",
+    "maint.import": "Импорт трафика или восстановление плана",
+    "maint.source": "Источник трафика",
+    "maint.hours": "Почасовые счётчики · NDJSON",
+    "maint.log": "Журнал запросов и OpenAPI редактора",
+    "maint.har": "HAR и OpenAPI редактора",
+    "maint.project": "Сохранённый план обслуживания",
+    "maint.prefix": "Удалить префикс пути",
+    "maint.hoursHelp":
+      "Один объект на час UTC. Укажите метку времени с часовым поясом и число вызовов каждой операции. Пустой объект counts означает час без трафика. Пропущенный час означает отсутствие данных.",
+    "maint.captureHelp":
+      "Сопоставление метода и пути на всех хостах со схемой редактора. Неизвестные, неоднозначные и нечитаемые записи пропускаются. Учитываются только часы с найденными запросами. Неполная запись может занижать нагрузку.",
+    "maint.logHelp":
+      "Поддерживаются журналы Apache и Nginx, а также строки JSON с полями time, method, path и status.",
+    "maint.restoreHelp":
+      "Восстановите почасовые объёмы, веса, правила планирования и периоды запрета.",
+    "maint.replace":
+      "Импорт заменяет текущий план. Его можно вернуть кнопкой отмены.",
+    "maint.paste": "Вставьте данные для планирования",
+    "maint.load": "Импортировать данные для планирования",
+    "maint.file": "Открыть файл планирования",
+    "maint.reading": "Чтение файла…",
+    "maint.loaded": "План обслуживания загружен.",
+    "maint.history": "История трафика · UTC",
+    "maint.coverage":
+      "Известно часов {observed} из {total} · Операций {ops} · Пропущено записей {skipped}",
+    "maint.rules": "Правила планирования",
+    "maint.start": "Начать поиск (UTC)",
+    "maint.days": "Дней для поиска",
+    "maint.duration": "Длительность в часах",
+    "maint.minimum": "Минимум прошлых окон",
+    "maint.metric": "Ранжировать по влиянию с учётом веса",
+    "maint.mean": "Среднее",
+    "maint.p90": "90-й процентиль",
+    "maint.worst": "Худший случай",
+    "maint.budget": "Предел влияния (необязательно)",
+    "maint.forecast":
+      "Для каждого старта учитываются только полные окна в тот же день недели и час UTC в прошлом. Влияние — сумма запросов, умноженных на веса операций. Предел применяется к показателю ранжирования.",
+    "maint.team": "Доступность команды и периоды запрета",
+    "maint.zone": "Часовой пояс команды",
+    "maint.from": "Доступны с",
+    "maint.until": "Доступны до",
+    "maint.teamHelp":
+      "Укажите зону, например Europe/Belgrade. Совпадение часов означает полный день. Поддерживаются ночные смены. Всё окно должно приходиться на отмеченные местные дни.",
+    "maint.Mon": "Пн",
+    "maint.Tue": "Вт",
+    "maint.Wed": "Ср",
+    "maint.Thu": "Чт",
+    "maint.Fri": "Пт",
+    "maint.Sat": "Сб",
+    "maint.Sun": "Вс",
+    "maint.add": "Добавить запрет",
+    "maint.freezeStart": "Начало запрета {n} (UTC)",
+    "maint.freezeEnd": "Конец запрета {n} (UTC)",
+    "maint.remove": "Удалить запрет {n}",
+    "maint.weights": "Веса операций",
+    "maint.weightsHelp":
+      "Используйте 1 для обычного трафика, больший вес для дорогих простоев и 0 для исключения операции. Набор наблюдаемых часов сохраняется.",
+    "maint.equal": "Установить все веса равными 1",
+    "maint.results": "Рекомендации по обслуживанию",
+    "maint.eligible": "Подходит",
+    "maint.staff": "Вне смены",
+    "maint.blocked": "Запрет",
+    "maint.sparse": "Мало данных",
+    "maint.budgetIssue": "Выше предела",
+    "maint.counts":
+      "Подходит {n} из {total} вариантов. У одного варианта может быть несколько ограничений.",
+    "maint.none":
+      "Нет вариантов, отвечающих всем условиям. Причины можно посмотреть в календаре.",
+    "maint.shortlist": "Лучшие непересекающиеся окна · UTC",
+    "maint.score": "Влияние",
+    "maint.requests": "Запросов в среднем",
+    "maint.samples": "Прошлые окна",
+    "maint.choose": "Проверить {time} UTC",
+    "maint.map": "Время начала · UTC",
+    "maint.mapHelp":
+      "Каждая ячейка — время начала. Выберите ячейку или используйте стрелки клавиатуры. Чем темнее зелёный, тем выше допустимое влияние.",
+    "maint.prev": "Предыдущая неделя",
+    "maint.next": "Следующая неделя",
+    "maint.issues": "Ограничения",
+    "maint.date": "Дата",
+    "maint.best": "Лучшее окно",
+    "maint.detail": "Подробности окна",
+    "maint.selected": "Выбрано",
+    "maint.pinned": "Закреплено",
+    "maint.pin": "Закрепить для сравнения",
+    "maint.unpin": "Открепить окно",
+    "maint.change": "Разница влияния с закреплённым окном",
+    "maint.noEvidence":
+      "В истории нет полных окон для этого времени и длительности.",
+    "maint.evidence": "Прошлые окна · UTC",
+    "maint.observations": "Полных окон в истории {n} из {total} возможных.",
+    "maint.operation": "Операция",
+    "maint.weight": "Вес",
+    "maint.share": "Среднее влияние по операциям",
+    "maint.excluded": "Исключено",
+    "maint.calls": "Запросы",
+    "maint.metricLabel": "Показатель",
+    "maint.calendar": "Скачать предварительное событие (.ics)",
+    "maint.calendarHelp":
+      "Экспорт предварительного события доступен только для подходящих окон. Проверьте оценку перед планированием.",
+    "maint.save": "Сохранить план обслуживания",
+    "maint.report": "Скачать отчёт о планировании",
+    "maint.csv": "Скачать все варианты (CSV)",
+    "maint.downloaded": "Скачивание началось.",
+    "maint.error.history":
+      "Проверьте данные. Используйте до 26 недель истории с 2000 по 2099 год.",
+    "maint.error.settings":
+      "Используйте целые числа в указанных пределах, выберите день недели и укажите неотрицательный предел или оставьте поле пустым.",
+    "maint.error.start":
+      "Выберите допустимый период поиска UTC с 2000 по 2099 год.",
+    "maint.error.overlap": "Начните поиск после последнего часа наблюдений.",
+    "maint.error.zone": "Введите часовой пояс, поддерживаемый браузером.",
+    "maint.error.freeze": "Укажите конец запрета {row} после его начала.",
+    "maint.error.weights":
+      "Укажите целые веса от 0 до 100 и оставьте хотя бы одну операцию включённой.",
+    "maint.error.hours":
+      "Проверьте строку {row}. Часы должны быть уникальными и начинаться ровно в час UTC. Число запросов должно быть целым от 0 до 100 000 000.",
+    "maint.error.source":
+      "Откройте корректную схему API с операциями в редакторе.",
+    "maint.error.prefix":
+      "Укажите префикс, например /api, или оставьте поле пустым.",
+    "maint.error.empty":
+      "Нет подходящего трафика. Проверьте имена операций, время и префикс пути.",
+    "maint.error.file": "Не удалось прочитать данные в выбранном формате.",
+    "maint.error.limit":
+      "Превышен лимит. Допускается до 8 МиБ, 20 000 записей журнала, 500 операций редактора и 50 меток до 200 символов. Для HAR — 5 МиБ и 5 000 записей.",
+    "maint.error.project":
+      "Некорректный план обслуживания. Проверьте историю и правила.",
+    "maint.error.download": "Не удалось начать скачивание.",
+  },
+} as const;

@@ -11,6 +11,7 @@ import { traceTranslations } from "./trace-translations";
 import { funnelTranslations } from "./funnel-translations";
 import { capacityTranslations } from "./capacity-translations";
 import { driftTranslations } from "./drift-translations";
+import { maintenanceTranslations } from "./maintenance-translations";
 import { rateTranslations } from "./rate-translations";
 import { authzTranslations } from "./authz-translations";
 import { idempotencyTranslations } from "./idempotency-translations";
@@ -57,6 +58,7 @@ export const translations = {
     ...funnelTranslations.en,
     ...capacityTranslations.en,
     ...driftTranslations.en,
+    ...maintenanceTranslations.en,
     ...rateTranslations.en,
     ...authzTranslations.en,
     ...idempotencyTranslations.en,
@@ -5373,6 +5375,7 @@ export const translations = {
     ...funnelTranslations.ru,
     ...capacityTranslations.ru,
     ...driftTranslations.ru,
+    ...maintenanceTranslations.ru,
     ...rateTranslations.ru,
     ...authzTranslations.ru,
     ...idempotencyTranslations.ru,
