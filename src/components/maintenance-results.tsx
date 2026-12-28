@@ -260,13 +260,11 @@ function Details({
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          className={button}
-          type="button"
-          onClick={() => pin(pinned === w ? null : w.start)}
-        >
-          {t(pinned === w ? "maint.unpin" : "maint.pin")}
-        </button>
+        {pinned !== w && (
+          <button className={button} type="button" onClick={() => pin(w.start)}>
+            {t("maint.pin")}
+          </button>
+        )}
         {pinned && pinned !== w && (
           <button
             type="button"
@@ -274,6 +272,11 @@ function Details({
             onClick={() => choose(pinned.start)}
           >
             {t("maint.pinned")} · {utc(pinned.start)} UTC
+          </button>
+        )}
+        {pinned && (
+          <button className={button} type="button" onClick={() => pin(null)}>
+            {t("maint.unpin")}
           </button>
         )}
         <button

@@ -73,6 +73,20 @@ it("pins a low traffic start, navigates by keyboard, exports comparisons and blo
   click("Unpin window");
   expect(screen.getByText("Pin for comparison")).toBeVisible();
 });
+it("clears a pinned comparison without changing the inspected window", () => {
+  loadHours();
+  click("Pin for comparison");
+  click("2026-01-12 02:00");
+  expect(details().getByText(/Impact difference/)).toBeVisible();
+  click("Unpin window");
+  expect(selected()).toHaveAccessibleName(/02:00 UTC.*Impact 5/);
+  expect(details().queryByText(/Impact difference/)).toBeNull();
+  expect(details().getByText("Pin for comparison")).toBeVisible();
+  click("Download planning report");
+  const report = JSON.parse(download.mock.calls[0][0]);
+  expect(report.pinned).toBeNull();
+  expect(report.selected.startUtc).toBe("2026-01-12T02:00:00.000Z");
+});
 it("protects a selected window, validates rules and supports undo, redo and weights", () => {
   loadHours();
   fireEvent.click(selected());
