@@ -14,6 +14,8 @@ const en = {
   "overlay.copyPath": "Copy the path {path}, usable as an action target",
   "overlay.queryError.syntax":
     "The query is not valid JSONPath (character {position}).",
+  "overlay.queryError.range":
+    "The number is outside the supported numeric range (character {position}).",
   "overlay.queryError.type":
     "The query is not well-typed: a function or comparison is used where its result type is not allowed (character {position}).",
   "overlay.queryError.limit":
@@ -137,6 +139,8 @@ const ru: Record<keyof typeof en, string> = {
     "Копировать путь {path} для использования в target действия",
   "overlay.queryError.syntax":
     "Запрос не является корректным JSONPath (символ {position}).",
+  "overlay.queryError.range":
+    "Число выходит за пределы допустимого диапазона (символ {position}).",
   "overlay.queryError.type":
     "Запрос некорректно типизирован: функция или сравнение используется там, где тип результата недопустим (символ {position}).",
   "overlay.queryError.limit":

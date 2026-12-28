@@ -22,7 +22,7 @@ export type JsonPathValue =
 /** Object member names are strings; array indexes are numbers. */
 export type JsonPathLocation = (string | number)[];
 export type JsonPathNode = { value: JsonPathValue; location: JsonPathLocation };
-export type JsonPathErrorCode = "syntax" | "type" | "limit";
+export type JsonPathErrorCode = "syntax" | "type" | "range" | "limit";
 
 export class JsonPathError extends Error {
   constructor(
@@ -440,7 +440,7 @@ class Parser {
   }
 
   private number(): number {
-    const match = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][-+]?\d+)?/y;
+    const match = /-?((?:0|[1-9]\d*)(?:\.\d+)?)(?:[eE][-+]?\d+)?/y;
     match.lastIndex = this.i;
     const found = match.exec(this.s);
     if (!found) this.fail();
@@ -448,7 +448,11 @@ class Parser {
     const next = this.s[this.i];
     if (isDigit(next) || next === "." || next === "e" || next === "E")
       this.fail();
-    return Number(found[0]);
+    const value = Number(found[0]);
+    // Check only the significand for underflow: 0e-400 is genuinely zero.
+    if (!Number.isFinite(value) || (value === 0 && /[1-9]/.test(found[1])))
+      throw new JsonPathError("range", found.index);
+    return value;
   }
 
   /** Logical positions accept tests and logical expressions, not values. */

@@ -83,6 +83,16 @@ describe("OverlayStudioPanel", () => {
     change(en["overlay.query"], "$[?length(@)]");
     fireEvent.click(button(en["overlay.runQuery"]));
     expect(screen.getByRole("alert")).toHaveTextContent("not well-typed");
+    const query = "$[?@ == 1e-400]";
+    change(en["overlay.query"], query);
+    fireEvent.click(button(en["overlay.runQuery"]));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "outside the supported numeric range (character 9)",
+    );
+    expect(screen.getByLabelText(en["overlay.query"])).toHaveProperty(
+      "selectionStart",
+      query.indexOf("1e-400"),
+    );
   });
 
   it("focuses the JSONPath error and clears its accessible description on edit", async () => {

@@ -141,6 +141,28 @@ describe("RFC 9535 JSONPath", () => {
     ]);
   });
 
+  it.each(["1e-400", "-0.5E-999", "1e309", "-2E+400"])(
+    "rejects out-of-range filter literal %s at its start",
+    (literal) => {
+      const query = `$[?@ == ${literal}]`;
+      expect(() => values(query, [0])).toThrow(
+        expect.objectContaining({
+          code: "range",
+          position: query.indexOf(literal),
+        }),
+      );
+    },
+  );
+
+  it("preserves zero and representable numbers at the limits of filter precision", () => {
+    const numbers = [0, Number.MIN_VALUE, Number.MAX_VALUE];
+    expect(values("$[?@ == -0.00E-999]", numbers)).toEqual([0]);
+    expect(values("$[?@ == 5e-324]", numbers)).toEqual([Number.MIN_VALUE]);
+    expect(values("$[?@ == 1.7976931348623157e308]", numbers)).toEqual([
+      Number.MAX_VALUE,
+    ]);
+  });
+
   it("writes Normalized Paths with the RFC's escapes", () => {
     expect(formatNormalizedPath(["it's", "a\\b", "\u000b", "\n", 3])).toBe(
       "$['it\\'s']['a\\\\b']['\\u000b']['\\n'][3]",
