@@ -14,6 +14,9 @@ matching captured requests. It sends no requests and changes no schedules.
 2. The shortlist begins with the lowest eligible impact. **Pin for comparison**,
    then inspect another start on the calendar. Arrow keys move one hour
    horizontally and one day vertically. Page Up and Page Down change weeks.
+   Home and End jump to the first and last start of the current UTC day.
+   Ctrl+Home and Ctrl+End do the same across the entire search period.
+   The last start leaves enough time for the full maintenance window.
    If the final week is shorter, the calendar uses its last day and keeps the
    selected UTC hour when the window fits. Compare the scores and check which
    operations contribute most to the mean.

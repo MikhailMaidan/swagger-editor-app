@@ -83,7 +83,7 @@ export const maintenanceTranslations = {
     "maint.choose": "Inspect {time} UTC",
     "maint.map": "Start times · UTC",
     "maint.mapHelp":
-      "Choose a start with the arrow keys. Use Page Up and Page Down to change weeks. Darker green means higher eligible impact.",
+      "Use arrows to move and Page Up or Page Down to change weeks. Home and End jump to the first and last start of the UTC day. Hold Ctrl with either key for the full search period. Darker green means higher eligible impact.",
     "maint.prev": "Previous week",
     "maint.next": "Next week",
     "maint.issues": "Restricted",
@@ -223,7 +223,7 @@ export const maintenanceTranslations = {
     "maint.choose": "Проверить {time} UTC",
     "maint.map": "Время начала · UTC",
     "maint.mapHelp":
-      "Выберите время начала стрелками клавиатуры. Для перехода между неделями используйте Page Up и Page Down. Чем темнее зелёный, тем выше допустимое влияние.",
+      "Перемещайтесь стрелками, переключайте недели клавишами Page Up и Page Down. Home и End выбирают первое и последнее время начала за день по UTC, а с Ctrl — за весь период поиска. Чем темнее зелёный, тем выше допустимое влияние.",
     "maint.prev": "Предыдущая неделя",
     "maint.next": "Следующая неделя",
     "maint.issues": "Ограничения",

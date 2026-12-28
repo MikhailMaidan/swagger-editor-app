@@ -61,11 +61,15 @@ function Calendar({
   const previousWeek = weekTarget(index, -1);
   const nextWeek = weekTarget(index, 1);
   function navigate(e: KeyboardEvent, index: number) {
+    const dayStart = index - (index % 24);
+    const last = windows.length - 1;
     const targets = new Map([
       ["ArrowLeft", windows[index - 1]],
       ["ArrowRight", windows[index + 1]],
       ["ArrowUp", windows[index - 24]],
       ["ArrowDown", windows[index + 24]],
+      ["Home", windows[e.ctrlKey ? 0 : dayStart]],
+      ["End", windows[e.ctrlKey ? last : Math.min(dayStart + 23, last)]],
       ["PageUp", weekTarget(index, -1)],
       ["PageDown", weekTarget(index, 1)],
     ]);

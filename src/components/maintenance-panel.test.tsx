@@ -91,6 +91,23 @@ it("keeps the UTC hour when paging into a short week and respects the last possi
   fireEvent.keyDown(selected(), { key: "PageDown" });
   expect(selected()).toHaveAccessibleName(/2026-01-20 21:00 UTC/);
 });
+it("moves focus to the edges of a UTC day or the full search period", async () => {
+  loadHours();
+  change(/Days to search/, "9");
+  change(/Duration in hours/, "3");
+  fireEvent.click(screen.getByTitle(/^Inspect 2026-01-14 12:00 UTC/));
+  async function jump(key: string, expected: RegExp, ctrlKey = false) {
+    fireEvent.keyDown(selected(), { key, ctrlKey });
+    expect(selected()).toHaveAccessibleName(expected);
+    await waitFor(() => expect(selected()).toHaveFocus());
+  }
+  await jump("Home", /2026-01-14 00:00 UTC/);
+  await jump("End", /2026-01-14 23:00 UTC/);
+  await jump("End", /2026-01-20 21:00 UTC/, true);
+  await jump("Home", /2026-01-20 00:00 UTC/);
+  await jump("End", /2026-01-20 21:00 UTC/);
+  await jump("Home", /2026-01-12 00:00 UTC/, true);
+});
 it("clears a pinned comparison without changing the inspected window", () => {
   loadHours();
   click("Pin for comparison");
