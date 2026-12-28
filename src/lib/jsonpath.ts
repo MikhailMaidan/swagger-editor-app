@@ -510,9 +510,8 @@ const NOTHING = Symbol("nothing");
 type Maybe = JsonPathValue | typeof NOTHING;
 type Budget = { work: number };
 
-const isObject = (
-  value: JsonPathValue,
-): value is { [key: string]: JsonPathValue } =>
+type JsonPathObject = { [key: string]: JsonPathValue };
+const isObject = (value: JsonPathValue): value is JsonPathObject =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 
 function spend(budget: Budget, amount = 1) {
@@ -643,24 +642,55 @@ function deepEqual(
   b: JsonPathValue,
   budget: Budget,
 ): boolean {
-  spend(budget, 1 / STEPS_PER_WORK);
-  if (typeof a === "string" && typeof b === "string")
-    return a.length === b.length && compareCodePoints(a, b, budget) === 0;
-  if (a === b) return true;
-  if (Array.isArray(a) && Array.isArray(b))
-    return (
-      a.length === b.length && a.every((v, i) => deepEqual(v, b[i], budget))
-    );
-  if (isObject(a) && isObject(b)) {
-    const keys = Object.keys(a);
-    const otherKeys = Object.keys(b);
-    spend(budget, keys.length + otherKeys.length);
-    return (
-      keys.length === otherKeys.length &&
-      keys.every((k) => Object.hasOwn(b, k) && deepEqual(a[k], b[k], budget))
-    );
+  // Keep one cursor per open container so deep inputs don't consume the
+  // call stack and wide arrays can still stop at the first mismatch.
+  type Frame =
+    | { left: JsonPathValue[]; right: JsonPathValue[]; keys: null; i: number }
+    | {
+        left: JsonPathObject;
+        right: JsonPathObject;
+        keys: string[];
+        i: number;
+      };
+  const stack: Frame[] = [];
+  function visit(left: JsonPathValue, right: JsonPathValue): boolean {
+    spend(budget, 1 / STEPS_PER_WORK);
+    if (typeof left === "string" && typeof right === "string")
+      return (
+        left.length === right.length &&
+        compareCodePoints(left, right, budget) === 0
+      );
+    if (left === right) return true;
+    if (Array.isArray(left) && Array.isArray(right)) {
+      if (left.length !== right.length) return false;
+      stack.push({ left, right, keys: null, i: 0 });
+    } else if (isObject(left) && isObject(right)) {
+      const keys = Object.keys(left);
+      const size = Object.keys(right).length;
+      spend(budget, keys.length + size);
+      if (keys.length !== size) return false;
+      stack.push({ left, right, keys, i: 0 });
+    } else return false;
+    return true;
   }
-  return false;
+  if (!visit(a, b)) return false;
+  while (stack.length) {
+    const frame = stack[stack.length - 1];
+    const i = frame.i++;
+    if (frame.keys === null) {
+      if (i === frame.left.length) stack.pop();
+      else if (!visit(frame.left[i], frame.right[i])) return false;
+    } else if (i === frame.keys.length) stack.pop();
+    else {
+      const key = frame.keys[i];
+      if (
+        !Object.hasOwn(frame.right, key) ||
+        !visit(frame.left[key], frame.right[key])
+      )
+        return false;
+    }
+  }
+  return true;
 }
 
 /** Strings order by Unicode scalar values, not UTF-16 code units. */

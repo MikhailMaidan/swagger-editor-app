@@ -309,6 +309,22 @@ describe("RFC 9535 JSONPath", () => {
     }
   });
 
+  it("compares deeply nested arrays and objects without exhausting the call stack", () => {
+    function nested(leaf: number): JsonPathValue {
+      let value: JsonPathValue = leaf;
+      for (let i = 0; i < 5000; i++) value = { items: [value] };
+      return value;
+    }
+    const doc: JsonPathValue = [
+      { id: 1, a: { x: nested(1), y: 2 }, b: { y: 2, x: nested(1) } },
+      { id: 2, a: nested(1), b: nested(2) },
+      { id: 3, a: [[{}], 1], b: [[{}], 2] },
+      { id: 4, a: { x: [], y: 1 }, b: { x: [], z: 1 } },
+    ];
+    expect(values("$[?@.a == @.b].id", doc)).toEqual([1]);
+    expect(values("$[?@.a != @.b].id", doc)).toEqual([2, 3, 4]);
+  });
+
   it("charges string equality for long shared prefixes, including nested values", () => {
     const text = "a".repeat(100_000);
     const other = text.slice(0, -1) + "b";
