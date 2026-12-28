@@ -73,6 +73,24 @@ it("pins a low traffic start, navigates by keyboard, exports comparisons and blo
   click("Unpin window");
   expect(screen.getByText("Pin for comparison")).toBeVisible();
 });
+it("keeps the UTC hour when paging into a short week and respects the last possible start", async () => {
+  loadHours();
+  change(/Days to search/, "9");
+  change(/Duration in hours/, "3");
+  fireEvent.click(screen.getByTitle(/^Inspect 2026-01-16 04:00 UTC/));
+  click("Next week");
+  expect(selected()).toHaveAccessibleName(/2026-01-20 04:00 UTC/);
+  fireEvent.keyDown(selected(), { key: "PageUp" });
+  await waitFor(() => expect(selected()).toHaveFocus());
+  expect(selected()).toHaveAccessibleName(/2026-01-13 04:00 UTC/);
+  fireEvent.click(screen.getByTitle(/^Inspect 2026-01-13 23:00 UTC/));
+  fireEvent.keyDown(selected(), { key: "PageDown" });
+  await waitFor(() => expect(selected()).toHaveFocus());
+  expect(selected()).toHaveAccessibleName(/2026-01-20 21:00 UTC/);
+  expect(screen.getByText("Next week")).toBeDisabled();
+  fireEvent.keyDown(selected(), { key: "PageDown" });
+  expect(selected()).toHaveAccessibleName(/2026-01-20 21:00 UTC/);
+});
 it("clears a pinned comparison without changing the inspected window", () => {
   loadHours();
   click("Pin for comparison");

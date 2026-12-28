@@ -49,16 +49,29 @@ function Calendar({
   const peak = ranked.at(-1)?.score ?? 0;
   const floor = ranked[0]?.score ?? 0;
   const rows = Math.min(7, Math.ceil((windows.length - first) / 24));
+  function weekTarget(at: number, direction: -1 | 1) {
+    const day = Math.floor(at / 24);
+    const lastDay = Math.floor((windows.length - 1) / 24);
+    const week = Math.floor(day / 7) + direction;
+    if (week < 0 || week * 7 > lastDay) return;
+    // Clamp the day first, then the hour if the final day is incomplete.
+    const targetDay = Math.min(day + direction * 7, lastDay);
+    return windows[Math.min(targetDay * 24 + (at % 24), windows.length - 1)];
+  }
+  const previousWeek = weekTarget(index, -1);
+  const nextWeek = weekTarget(index, 1);
   function navigate(e: KeyboardEvent, index: number) {
-    const delta = new Map([
-      ["ArrowLeft", -1],
-      ["ArrowRight", 1],
-      ["ArrowUp", -24],
-      ["ArrowDown", 24],
-    ]).get(e.key);
-    if (!delta) return;
+    const targets = new Map([
+      ["ArrowLeft", windows[index - 1]],
+      ["ArrowRight", windows[index + 1]],
+      ["ArrowUp", windows[index - 24]],
+      ["ArrowDown", windows[index + 24]],
+      ["PageUp", weekTarget(index, -1)],
+      ["PageDown", weekTarget(index, 1)],
+    ]);
+    if (!targets.has(e.key)) return;
     e.preventDefault();
-    const next = windows[index + delta];
+    const next = targets.get(e.key);
     if (!next) return;
     choose(next.start);
     requestAnimationFrame(() => cells.current.get(next.start)?.focus());
@@ -84,18 +97,16 @@ function Calendar({
             <button
               type="button"
               className={button}
-              disabled={!first}
-              onClick={() => choose(windows[index - 168].start)}
+              disabled={!previousWeek}
+              onClick={() => previousWeek && choose(previousWeek.start)}
             >
               {t("maint.prev")}
             </button>
             <button
               type="button"
               className={button}
-              disabled={first + 168 >= windows.length}
-              onClick={() =>
-                choose(windows[Math.min(index + 168, windows.length - 1)].start)
-              }
+              disabled={!nextWeek}
+              onClick={() => nextWeek && choose(nextWeek.start)}
             >
               {t("maint.next")}
             </button>

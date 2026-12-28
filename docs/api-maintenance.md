@@ -13,7 +13,9 @@ matching captured requests. It sends no requests and changes no schedules.
    a Saturday blackout. Its search starts next Monday.
 2. The shortlist begins with the lowest eligible impact. **Pin for comparison**,
    then inspect another start on the calendar. Arrow keys move one hour
-   horizontally and one day vertically. Compare the scores and check which
+   horizontally and one day vertically. Page Up and Page Down change weeks.
+   If the final week is shorter, the calendar uses its last day and keeps the
+   selected UTC hour when the window fits. Compare the scores and check which
    operations contribute most to the mean.
 3. Switch **Rank by weighted impact** from **Mean** to **Worst case**.
    A quiet hour with one unusually busy week may move down the ranking.

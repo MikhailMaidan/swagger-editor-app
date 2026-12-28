@@ -83,7 +83,7 @@ export const maintenanceTranslations = {
     "maint.choose": "Inspect {time} UTC",
     "maint.map": "Start times · UTC",
     "maint.mapHelp":
-      "Each cell is a possible start. Choose a cell or use the arrow keys. Darker green means higher eligible impact.",
+      "Choose a start with the arrow keys. Use Page Up and Page Down to change weeks. Darker green means higher eligible impact.",
     "maint.prev": "Previous week",
     "maint.next": "Next week",
     "maint.issues": "Restricted",
@@ -223,7 +223,7 @@ export const maintenanceTranslations = {
     "maint.choose": "Проверить {time} UTC",
     "maint.map": "Время начала · UTC",
     "maint.mapHelp":
-      "Каждая ячейка — время начала. Выберите ячейку или используйте стрелки клавиатуры. Чем темнее зелёный, тем выше допустимое влияние.",
+      "Выберите время начала стрелками клавиатуры. Для перехода между неделями используйте Page Up и Page Down. Чем темнее зелёный, тем выше допустимое влияние.",
     "maint.prev": "Предыдущая неделя",
     "maint.next": "Следующая неделя",
     "maint.issues": "Ограничения",
