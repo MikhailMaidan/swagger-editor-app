@@ -92,6 +92,40 @@ describe("recording imports", () => {
     ).toThrow("prefix");
   });
 
+  it("preserves empty and quoted OpenAPI strings separately from generated and absent bodies", () => {
+    const schema = `openapi: 3.0.3
+info: { title: Strings, version: "1" }
+paths:
+  /label:
+    get:
+      responses:
+        "200":
+          description: Empty string
+          content:
+            application/json:
+              schema: { type: string }
+              example: ""
+        "201":
+          description: Literal quotes
+          content:
+            application/json:
+              schema: { type: string, example: '"hello"' }
+        "202":
+          description: Generated
+          content:
+            application/json:
+              schema: { type: string }
+        "204":
+          description: No content`;
+    const { project } = cassetteFromEditor(schema, false);
+    expect(project.steps.map((step) => step.response)).toEqual([
+      '""',
+      JSON.stringify('"hello"'),
+      '"string"',
+      "",
+    ]);
+  });
+
   it("round trips a recording without unknown metadata and generates a reusable assertion script", () => {
     const original = cassetteDemo();
     const restored = readCassette(

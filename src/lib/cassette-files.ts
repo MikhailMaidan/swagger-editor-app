@@ -200,14 +200,13 @@ export function cassetteFromEditor(schema: string, personal: boolean) {
         !bodyless(endpoint.method.toUpperCase(), Number(mock.status))
       )
         continue;
-      let raw = mock.body;
-      if (response.schema?.type === "string" && raw) {
-        try {
-          if (typeof JSON.parse(raw) !== "string") raw = JSON.stringify(raw);
-        } catch {
-          raw = JSON.stringify(raw);
-        }
-      }
+      // Explicit string examples are literal values, even when they look like JSON.
+      const generatedJson =
+        mock.generated && isJsonMediaType(contentType ?? "");
+      const raw =
+        response.schema?.type === "string" && !generatedJson
+          ? JSON.stringify(mock.body)
+          : mock.body;
       collection.add(endpoint.method, endpoint.path, Number(mock.status), raw);
     }
   }
