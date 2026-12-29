@@ -126,6 +126,26 @@ paths:
     ]);
   });
 
+  it("keeps large scripts replayable when indentation alone exceeds the UTF-8 size limit", () => {
+    const project = cassetteDemo();
+    project.repeatLast = true;
+    project.steps[3].requestBody = null;
+    const probe = {
+      method: "POST" as const,
+      url: "/orders",
+      body: Array(350).fill("界".repeat(14)),
+    };
+    const probes = Array(140).fill(probe);
+    const player = createReplay(project);
+    probes.forEach(player.play);
+    const { calls } = player.report();
+    const script = recordScript(probes.slice(0, 120), calls.slice(0, 120));
+    const restored = readReplayScript(script);
+    expect(restored).toHaveLength(120);
+    expect(restored[119]).toEqual({ ...probe, expect: 201, step: 4 });
+    expect(() => recordScript(probes, calls)).toThrow("limit");
+  });
+
   it("round trips a recording without unknown metadata and generates a reusable assertion script", () => {
     const original = cassetteDemo();
     const restored = readCassette(
@@ -143,6 +163,7 @@ paths:
     ];
     probes.forEach(player.play);
     const script = recordScript(probes, player.report().calls);
+    expect(script).toBe(JSON.stringify(JSON.parse(script), null, 2));
     expect(script).not.toContain("processing");
     expect(player.report().passed).toBe(false);
     player.reset();

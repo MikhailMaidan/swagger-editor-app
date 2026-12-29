@@ -1,6 +1,7 @@
 import { parseOpenApiSchema } from "./openapi";
 import { isJsonMediaType } from "./request-body";
 import { createSchemaMockResponse } from "./request-mock";
+import { getByteSize } from "./text-encoding";
 import {
   analyzeHarCapture,
   parseHarCapture,
@@ -99,19 +100,27 @@ export function exampleProbe(step: Interaction): ReplayProbe {
 export function recordScript(probes: ReplayProbe[], calls: Receipt[]) {
   if (!probes.length || calls.length !== probes.length)
     throw new CassetteError("batch");
-  const text = JSON.stringify(
-    probes.map(({ method, url, body }, i) => ({
-      method,
-      url,
-      body,
-      expect: calls[i].status ?? calls[i].outcome,
-      step: calls[i].step ?? undefined,
-    })),
-    null,
-    2,
-  );
-  checkCassetteSize(text, cassetteLimits.project);
-  return text;
+  const rows = probes.map(({ method, url, body }, i) => ({
+    method,
+    url,
+    body,
+    expect: calls[i].status ?? calls[i].outcome,
+    step: calls[i].step ?? undefined,
+  }));
+  // Stop indenting as soon as the formatted script would exceed the limit.
+  const formatted: string[] = [];
+  let bytes = 4; // Opening and closing brackets with their newlines.
+  for (const row of rows) {
+    const line = "  " + JSON.stringify(row, null, 2).replaceAll("\n", "\n  ");
+    bytes += getByteSize(line) + (formatted.length ? 2 : 0);
+    if (bytes > cassetteLimits.project) {
+      const compact = JSON.stringify(rows);
+      checkCassetteSize(compact, cassetteLimits.project);
+      return compact;
+    }
+    formatted.push(line);
+  }
+  return "[\n" + formatted.join(",\n") + "\n]";
 }
 
 function endpoints(schema: string) {
