@@ -342,12 +342,33 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
             )}
             {queryResult?.ok && (
               <>
-                <p role="status" className="text-xs">
-                  {t("overlay.queryCount", {
-                    count: String(queryResult.count),
-                    shown: String(queryResult.items.length),
-                  })}
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p role="status" className="text-xs">
+                    {t("overlay.queryCount", {
+                      count: String(queryResult.count),
+                      shown: String(queryResult.items.length),
+                    })}
+                  </p>
+                  {queryResult.items.length > 1 && (
+                    <button
+                      type="button"
+                      className={buttonClass}
+                      onClick={() => {
+                        const paths = queryResult.items.map(
+                          (item) => item.path,
+                        );
+                        void exportText(
+                          JSON.stringify(paths, null, 2),
+                          true,
+                          "",
+                          "",
+                        );
+                      }}
+                    >
+                      {t("overlay.copyShownPaths")}
+                    </button>
+                  )}
+                </div>
                 <ul
                   aria-label={t("overlay.queryHeading")}
                   className="max-h-64 space-y-1 overflow-auto"

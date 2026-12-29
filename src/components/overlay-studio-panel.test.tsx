@@ -7,6 +7,7 @@ import { writeTextToClipboard } from "@/lib/clipboard";
 import { downloadTextFile } from "@/lib/schema-download";
 import { overlayTranslations } from "@/lib/overlay-translations";
 import { MAX_JSONPATH_LENGTH } from "@/lib/jsonpath";
+import { MAX_QUERY_RESULTS } from "@/lib/openapi-overlay";
 
 vi.mock("@/lib/clipboard", () => ({ writeTextToClipboard: vi.fn() }));
 vi.mock("@/lib/schema-download", () => ({ downloadTextFile: vi.fn() }));
@@ -199,6 +200,43 @@ describe("OverlayStudioPanel", () => {
     const row = within(screen.getByText("$['" + key + "']").closest("li")!);
     expect(row.getByText(en["overlay.usePath"])).toBeDisabled();
     expect(row.getByText(en["overlay.copy"])).toBeEnabled();
+  });
+
+  it("copies only normalized paths as JSON in match order, including duplicates", async () => {
+    const { getEditor } = await setup();
+    change(en["overlay.query"], "$.paths['/legacy','/items','/legacy']");
+    fireEvent.click(button(en["overlay.runQuery"]));
+    await act(async () => {
+      fireEvent.click(button(en["overlay.copyShownPaths"]));
+    });
+    const [text] = vi.mocked(writeTextToClipboard).mock.calls[0];
+    expect(JSON.parse(text)).toEqual([
+      "$['paths']['/legacy']",
+      "$['paths']['/items']",
+      "$['paths']['/legacy']",
+    ]);
+    expect(screen.getByText(en["overlay.copied"])).toBeVisible();
+    expect(getEditor()).toBe(original);
+    change(en["overlay.query"], "$.info");
+    fireEvent.click(button(en["overlay.runQuery"]));
+    expect(screen.queryByText(en["overlay.copyShownPaths"])).toBeNull();
+  });
+
+  it("limits bulk copying to displayed results and reports clipboard failures", async () => {
+    const { edit } = await setup();
+    const items = Array(MAX_QUERY_RESULTS + 1).fill("value");
+    edit(JSON.stringify({ ...YAML.parse(original), "x-items": items }));
+    change(en["overlay.query"], "$['x-items'][*]");
+    fireEvent.click(button(en["overlay.runQuery"]));
+    vi.mocked(writeTextToClipboard).mockResolvedValueOnce(false);
+    await act(async () => {
+      fireEvent.click(screen.getByText(en["overlay.copyShownPaths"]));
+    });
+    const [text] = vi.mocked(writeTextToClipboard).mock.calls[0];
+    expect(JSON.parse(text)).toHaveLength(MAX_QUERY_RESULTS);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      en["overlay.error.copy"],
+    );
   });
 
   it("copies a matched normalized path that works as an action target", async () => {
