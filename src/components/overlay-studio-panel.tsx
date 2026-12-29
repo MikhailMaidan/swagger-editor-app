@@ -30,6 +30,8 @@ import type { TranslationKey } from "@/lib/translations";
 
 const buttonClass =
   "rounded-lg border border-[color:var(--color-brand-border)] bg-white px-3 py-2 text-xs font-bold text-[color:var(--color-brand-navy)] hover:border-[color:var(--color-brand-purple)] disabled:cursor-not-allowed disabled:opacity-50";
+const pathButtonClass =
+  "rounded border border-[color:var(--color-brand-border)] px-1.5 text-[11px] font-bold hover:border-[color:var(--color-brand-purple)] disabled:cursor-not-allowed disabled:opacity-50";
 const inputClass =
   "mt-1 w-full min-w-0 rounded-lg border border-[color:var(--color-brand-border)] bg-white p-2 text-xs text-[color:var(--color-brand-navy)]";
 const PREVIEW_LIMIT = 50000;
@@ -111,6 +113,11 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
   }
   function readSource() {
     return readTransformSource(getSchemaText());
+  }
+
+  function changeQuery(text: string) {
+    setQuery(text);
+    setQueryResult(null);
   }
 
   function runQuery() {
@@ -304,10 +311,7 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
                 value={query}
                 maxLength={MAX_JSONPATH_LENGTH}
                 spellCheck={false}
-                onChange={(event) => {
-                  setQuery(event.target.value);
-                  setQueryResult(null);
-                }}
+                onChange={(event) => changeQuery(event.target.value)}
                 onKeyDown={(event) => {
                   // Enter that confirms an IME composition is not a submit.
                   if (
@@ -354,11 +358,30 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
                       {/* Normalized paths are queries: paste one as a target. */}
                       <button
                         type="button"
-                        className="rounded border border-[color:var(--color-brand-border)] px-1.5 text-[11px] font-bold hover:border-[color:var(--color-brand-purple)]"
+                        className={pathButtonClass}
                         aria-label={t("overlay.copyPath", { path: item.path })}
                         onClick={() => void exportText(item.path, true, "", "")}
                       >
                         {t("overlay.copy")}
+                      </button>{" "}
+                      <button
+                        type="button"
+                        className={pathButtonClass}
+                        aria-label={t("overlay.usePathLabel", {
+                          path: item.path,
+                        })}
+                        disabled={item.path.length > MAX_JSONPATH_LENGTH}
+                        title={
+                          item.path.length > MAX_JSONPATH_LENGTH
+                            ? t("overlay.pathTooLong")
+                            : undefined
+                        }
+                        onClick={() => {
+                          changeQuery(item.path);
+                          queryInput.current?.focus();
+                        }}
+                      >
+                        {t("overlay.usePath")}
                       </button>
                     </li>
                   ))}

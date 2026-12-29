@@ -6,6 +6,7 @@ import { setAppLanguage } from "./i18n-provider";
 import { writeTextToClipboard } from "@/lib/clipboard";
 import { downloadTextFile } from "@/lib/schema-download";
 import { overlayTranslations } from "@/lib/overlay-translations";
+import { MAX_JSONPATH_LENGTH } from "@/lib/jsonpath";
 
 vi.mock("@/lib/clipboard", () => ({ writeTextToClipboard: vi.fn() }));
 vi.mock("@/lib/schema-download", () => ({ downloadTextFile: vi.fn() }));
@@ -155,6 +156,34 @@ describe("OverlayStudioPanel", () => {
     const alert = screen.getByRole("alert");
     expect(alert).toHaveTextContent(en["overlay.error.precision"]);
     expect(alert).toHaveTextContent("/x-example/ids/1");
+  });
+
+  it("loads a match into the query field for refinement without changing the document or clipboard", async () => {
+    const { getEditor } = await setup();
+    const input = screen.getByLabelText(en["overlay.query"]);
+    const path = "$['paths']['/legacy']['get']";
+    fireEvent.click(button(en["overlay.runQuery"]));
+    fireEvent.click(button(en["overlay.usePathLabel"].replace("{path}", path)));
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue(path);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    change(en["overlay.query"], path + ".deprecated");
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(screen.getByText(path + "['deprecated']")).toBeVisible();
+    expect(screen.getByText("true")).toBeVisible();
+    expect(getEditor()).toBe(original);
+    expect(writeTextToClipboard).not.toHaveBeenCalled();
+  });
+
+  it("keeps long paths copyable without loading a truncated query", async () => {
+    const { edit } = await setup();
+    const key = "x-" + "a".repeat(MAX_JSONPATH_LENGTH);
+    edit(JSON.stringify({ ...YAML.parse(original), [key]: true }));
+    change(en["overlay.query"], "$.*");
+    fireEvent.click(button(en["overlay.runQuery"]));
+    const row = within(screen.getByText("$['" + key + "']").closest("li")!);
+    expect(row.getByText(en["overlay.usePath"])).toBeDisabled();
+    expect(row.getByText(en["overlay.copy"])).toBeEnabled();
   });
 
   it("copies a matched normalized path that works as an action target", async () => {

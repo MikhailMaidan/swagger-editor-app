@@ -12,6 +12,9 @@ const en = {
   "overlay.queryCount": "{count} nodes matched; showing {shown}.",
   "overlay.copy": "Copy",
   "overlay.copyPath": "Copy the path {path}, usable as an action target",
+  "overlay.usePath": "Use path",
+  "overlay.usePathLabel": "Use path {path} as the query",
+  "overlay.pathTooLong": "This path exceeds the query length limit.",
   "overlay.queryError.syntax":
     "The query is not valid JSONPath (character {position}).",
   "overlay.queryError.range":
@@ -137,6 +140,9 @@ const ru: Record<keyof typeof en, string> = {
   "overlay.copy": "Копировать",
   "overlay.copyPath":
     "Копировать путь {path} для использования в target действия",
+  "overlay.usePath": "Подставить путь",
+  "overlay.usePathLabel": "Подставить путь {path} в поле запроса",
+  "overlay.pathTooLong": "Этот путь превышает ограничение длины запроса.",
   "overlay.queryError.syntax":
     "Запрос не является корректным JSONPath (символ {position}).",
   "overlay.queryError.range":
