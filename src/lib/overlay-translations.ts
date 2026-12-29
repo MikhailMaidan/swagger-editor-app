@@ -11,6 +11,8 @@ const en = {
   "overlay.runQuery": "Run query",
   "overlay.queryCount": "{count} nodes matched; showing {shown}.",
   "overlay.copy": "Copy",
+  "overlay.copyPointer": "Copy JSON Pointer",
+  "overlay.copyPointerLabel": "Copy JSON Pointer {pointer}",
   "overlay.copyShownPaths": "Copy displayed paths as JSON",
   "overlay.copyPath": "Copy the path {path}, usable as an action target",
   "overlay.usePath": "Use path",
@@ -139,6 +141,8 @@ const ru: Record<keyof typeof en, string> = {
   "overlay.runQuery": "Выполнить запрос",
   "overlay.queryCount": "Найдено узлов: {count}; показано: {shown}.",
   "overlay.copy": "Копировать",
+  "overlay.copyPointer": "Копировать JSON Pointer",
+  "overlay.copyPointerLabel": "Копировать JSON Pointer {pointer}",
   "overlay.copyShownPaths": "Копировать показанные пути в формате JSON",
   "overlay.copyPath":
     "Копировать путь {path} для использования в target действия",

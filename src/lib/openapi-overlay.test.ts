@@ -333,17 +333,26 @@ describe("OpenAPI Overlay application", () => {
     ]);
   });
 
-  it("evaluates playground queries with normalized paths", () => {
+  it("distinguishes the root pointer from empty keys and escapes each segment once", () => {
+    const doc = { "": { "/a~1b": 42 } };
+    expect(runOverlayQuery(doc, "$").items[0].pointer).toBe("");
+    expect(runOverlayQuery(doc, "$.*").items[0].pointer).toBe("/");
+    expect(runOverlayQuery(doc, "$.*.*").items[0].pointer).toBe("//~1a~01b");
+  });
+
+  it("evaluates playground queries with normalized paths and JSON Pointers", () => {
     expect(runOverlayQuery(base as JsonValue, "$.paths.*.get.tags[*]")).toEqual(
       {
         count: 2,
         items: [
           {
             path: "$['paths']['/items']['get']['tags'][0]",
+            pointer: "/paths/~1items/get/tags/0",
             summary: '"items"',
           },
           {
             path: "$['paths']['/items']['get']['tags'][1]",
+            pointer: "/paths/~1items/get/tags/1",
             summary: '"dummy"',
           },
         ],

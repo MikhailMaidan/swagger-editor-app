@@ -13,6 +13,7 @@ import {
   type TransformChange,
   type TransformSource,
 } from "./api-transform";
+import { toJsonPointer } from "./example-validation";
 import {
   JsonPathError,
   formatNormalizedPath,
@@ -426,6 +427,7 @@ export function runOverlayQuery(document: JsonValue, query: string) {
     count: nodes.length,
     items: nodes.slice(0, MAX_QUERY_RESULTS).map((node) => ({
       path: formatNormalizedPath(node.location),
+      pointer: toJsonPointer(node.location.map(String)),
       summary: summarizeOverlayValue(node.value),
     })),
   };

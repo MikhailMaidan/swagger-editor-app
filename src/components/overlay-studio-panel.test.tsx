@@ -239,6 +239,26 @@ describe("OverlayStudioPanel", () => {
     );
   });
 
+  it("copies a match as a JSON Pointer without changing the query or copying an empty root pointer", async () => {
+    await setup();
+    const query = "$.paths.*.get";
+    change(en["overlay.query"], query);
+    fireEvent.click(button(en["overlay.runQuery"]));
+    const pointer = "/paths/~1legacy/get";
+    await act(async () => {
+      fireEvent.click(
+        button(en["overlay.copyPointerLabel"].replace("{pointer}", pointer)),
+      );
+    });
+    expect(writeTextToClipboard).toHaveBeenCalledWith(pointer);
+    expect(screen.getByLabelText(en["overlay.query"])).toHaveValue(query);
+    expect(screen.getByText(en["overlay.copied"])).toBeVisible();
+    change(en["overlay.query"], "$");
+    fireEvent.click(button(en["overlay.runQuery"]));
+    expect(screen.queryByText(en["overlay.copyPointer"])).toBeNull();
+    expect(screen.getByText(en["overlay.copy"])).toBeEnabled();
+  });
+
   it("copies a matched normalized path that works as an action target", async () => {
     const { getEditor, apply } = await setup();
     fireEvent.click(button(en["overlay.runQuery"]));

@@ -44,7 +44,7 @@ type Feedback = {
   detail?: string;
 };
 type QueryResult =
-  | { ok: true; count: number; items: { path: string; summary: string }[] }
+  | ({ ok: true } & ReturnType<typeof runOverlayQuery>)
   | { ok: false; key: TranslationKey; position: string };
 
 export const OverlayStudioPanel = memo(function OverlayStudioPanel({
@@ -389,6 +389,21 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
                       >
                         {t("overlay.copy")}
                       </button>{" "}
+                      {item.pointer !== "" && (
+                        <button
+                          type="button"
+                          className={pathButtonClass}
+                          title={item.pointer}
+                          aria-label={t("overlay.copyPointerLabel", {
+                            pointer: item.pointer,
+                          })}
+                          onClick={() =>
+                            void exportText(item.pointer, true, "", "")
+                          }
+                        >
+                          {t("overlay.copyPointer")}
+                        </button>
+                      )}{" "}
                       <button
                         type="button"
                         className={pathButtonClass}
