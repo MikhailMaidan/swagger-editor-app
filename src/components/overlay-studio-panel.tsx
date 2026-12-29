@@ -60,6 +60,13 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
   const [queryResult, setQueryResult] = useState<QueryResult | null>(null);
   const queryInput = useRef<HTMLInputElement>(null);
   const queryErrorId = useId();
+  // Native maxLength can silently turn a pasted query into a different valid query.
+  const queryTooLong = query.length > MAX_JSONPATH_LENGTH;
+  const queryError = queryTooLong
+    ? t("overlay.queryTooLong", { limit: String(MAX_JSONPATH_LENGTH) })
+    : queryResult?.ok === false
+      ? t(queryResult.key, { position: queryResult.position })
+      : null;
   const [overlayText, setOverlayText] = useState("");
   const [preview, setPreview] = useState<OverlayPreview | null>(null);
   const [format, setFormat] = useState<SchemaFormat>("yaml");
@@ -122,6 +129,7 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
   }
 
   function runQuery() {
+    if (queryTooLong) return;
     resetFeedback();
     try {
       const result = runOverlayQuery(readSource().document, query);
@@ -307,13 +315,10 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
               {t("overlay.query")}
               <input
                 ref={queryInput}
-                aria-invalid={queryResult?.ok === false}
-                aria-describedby={
-                  queryResult?.ok === false ? queryErrorId : undefined
-                }
+                aria-invalid={queryError !== null}
+                aria-describedby={queryError ? queryErrorId : undefined}
                 className={`${inputClass} font-mono`}
                 value={query}
-                maxLength={MAX_JSONPATH_LENGTH}
                 spellCheck={false}
                 onChange={(event) => changeQuery(event.target.value)}
                 onKeyDown={(event) => {
@@ -328,16 +333,21 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
                 }}
               />
             </label>
-            <button type="button" className={buttonClass} onClick={runQuery}>
+            <button
+              type="button"
+              className={buttonClass}
+              onClick={runQuery}
+              disabled={queryTooLong}
+            >
               {t("overlay.runQuery")}
             </button>
-            {queryResult?.ok === false && (
+            {queryError && (
               <p
                 id={queryErrorId}
                 role="alert"
                 className="text-xs text-red-700"
               >
-                {t(queryResult.key, { position: queryResult.position })}
+                {queryError}
               </p>
             )}
             {queryResult?.ok && (

@@ -18,6 +18,8 @@ const en = {
   "overlay.usePath": "Use path",
   "overlay.usePathLabel": "Use path {path} as the query",
   "overlay.pathTooLong": "This path exceeds the query length limit.",
+  "overlay.queryTooLong":
+    "Shorten the query to {limit} characters or fewer to run it.",
   "overlay.queryError.syntax":
     "The query is not valid JSONPath (character {position}).",
   "overlay.queryError.range":
@@ -149,6 +151,8 @@ const ru: Record<keyof typeof en, string> = {
   "overlay.usePath": "Подставить путь",
   "overlay.usePathLabel": "Подставить путь {path} в поле запроса",
   "overlay.pathTooLong": "Этот путь превышает ограничение длины запроса.",
+  "overlay.queryTooLong":
+    "Чтобы выполнить запрос, сократите его до {limit} символов или меньше.",
   "overlay.queryError.syntax":
     "Запрос не является корректным JSONPath (символ {position}).",
   "overlay.queryError.range":

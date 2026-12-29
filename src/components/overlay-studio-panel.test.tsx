@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import YAML from "yaml";
 import { OverlayStudioPanel } from "./overlay-studio-panel";
@@ -138,6 +139,31 @@ describe("OverlayStudioPanel", () => {
     input.setSelectionRange(0, 0);
     fireEvent.keyDown(input, { key: "Enter" });
     expect(input.selectionStart).toBe(input.value.length);
+  });
+
+  it("preserves an oversized paste and blocks running a truncated JSONPath", async () => {
+    const user = userEvent.setup();
+    await setup();
+    const input = screen.getByLabelText(
+      en["overlay.query"],
+    ) as HTMLInputElement;
+    const run = button(en["overlay.runQuery"]);
+    const atLimit = "$" + " ".repeat(MAX_JSONPATH_LENGTH - 6) + ".info";
+    const pasted = atLimit + ".title";
+    await user.click(input);
+    input.select();
+    await user.paste(pasted);
+    expect(input.value.endsWith(".info.title")).toBe(true);
+    expect(input).toHaveAccessibleDescription(/4096/);
+    expect(run).toBeDisabled();
+    await user.keyboard("{Enter}");
+    expect(screen.queryByRole("status")).toBeNull();
+
+    change(en["overlay.query"], atLimit);
+    expect(input).toBeValid();
+    expect(run).toBeEnabled();
+    fireEvent.click(run);
+    expect(screen.getByText("$['info']")).toBeVisible();
   });
 
   it("counts emoji once in query and overlay target error positions", async () => {
