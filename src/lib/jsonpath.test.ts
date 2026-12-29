@@ -221,6 +221,23 @@ describe("RFC 9535 JSONPath", () => {
     },
   );
 
+  it.each([
+    ["$[?@.active == flase]", "flase"],
+    ["$[?missing_key || @.id]", "missing_key"],
+    ["$[?match(@, pattern)]", "pattern"],
+    ["$[?unknown(@)]", "unknown"],
+  ])(
+    "points to the start of the invalid filter identifier in %s",
+    (query, name) => {
+      expect(() => parseJsonPath(query)).toThrow(
+        expect.objectContaining({
+          code: "syntax",
+          position: query.indexOf(name),
+        }),
+      );
+    },
+  );
+
   it("decodes adjacent Unicode and simple escapes in member names", () => {
     expect(values("$['\\uD83D\\uDE00\\n\\u0041']", { "😀\nA": 42 })).toEqual([
       42,

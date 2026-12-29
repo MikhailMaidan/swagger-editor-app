@@ -98,8 +98,8 @@ class Parser {
   private depth = 0;
   constructor(private readonly s: string) {}
 
-  private fail(): never {
-    throw new JsonPathError("syntax", this.i);
+  private fail(position = this.i): never {
+    throw new JsonPathError("syntax", position);
   }
   private typeFail(position: number): never {
     throw new JsonPathError("type", position);
@@ -402,12 +402,9 @@ class Parser {
       if (name === "true") return { kind: "literal", value: true, position };
       if (name === "false") return { kind: "literal", value: false, position };
       if (name === "null") return { kind: "literal", value: null, position };
-      this.fail();
+      this.fail(position);
     }
-    if (!Object.hasOwn(FUNCTIONS, name)) {
-      this.i = position;
-      this.fail();
-    }
+    if (!Object.hasOwn(FUNCTIONS, name)) this.fail(position);
     this.i++;
     this.enter();
     this.blank();

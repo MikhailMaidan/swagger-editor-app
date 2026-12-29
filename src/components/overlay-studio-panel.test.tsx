@@ -109,6 +109,12 @@ describe("OverlayStudioPanel", () => {
     expect(input).toBeInvalid();
     expect(input).toHaveAccessibleDescription(/character 9/);
 
+    const typo = "$['🚀'][?@ == flase]";
+    change(en["overlay.query"], typo);
+    fireEvent.click(button(en["overlay.runQuery"]));
+    expect(input.selectionStart).toBe(typo.indexOf("flase"));
+    expect(input).toHaveAccessibleDescription(/character 14/);
+
     change(en["overlay.query"], "$.paths[");
     expect(input).toBeValid();
     expect(input).not.toHaveAttribute("aria-describedby");
