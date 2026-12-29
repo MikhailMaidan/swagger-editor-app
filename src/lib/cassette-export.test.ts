@@ -66,6 +66,41 @@ it("runs the standalone Fetch and Playwright adapters offline against a shared o
   expect(result.status, result.stderr).toBe(0);
 });
 
+it("treats empty Fetch and Playwright uploads as absent while matching JSON null separately", () => {
+  const project = cassetteDemo();
+  const post = project.steps[3];
+  project.steps = [
+    { ...post, requestBody: "null" },
+    { ...post, requestBody: null, status: 204, response: "" },
+  ];
+  const result = spawnSync(process.execPath, ["--input-type=module"], {
+    input:
+      exportCassette(project) +
+      `
+      import assert from "node:assert/strict";
+      const api = createClient();
+      const post = body => api.fetch("/orders", {method:"POST", body});
+      await assert.rejects(post("invalid"), /json/);
+      assert.equal((await post("")).status, 204);
+      assert.equal((await post("null")).status, 201);
+      assert.equal(api.report().complete, true);
+      api.reset();
+      const statuses = [];
+      for (const raw of ["", "null"]) {
+        await api.route({
+          request: () => ({method: () => "POST", url: () => "https://api.test/orders", postData: () => raw}),
+          fulfill: async res => { statuses.push(res.status); },
+          abort: async () => assert.fail("unexpected abort")
+        });
+      }
+      assert.deepEqual(statuses, [204, 201]);
+      assert.equal(api.report().complete, true);
+    `,
+    encoding: "utf8",
+  });
+  expect(result.status, result.stderr).toBe(0);
+});
+
 it("runs exported CI checks with distinct exits for failed expectations, unused responses and invalid scripts", () => {
   const dir = mkdtempSync(join(tmpdir(), "rsswag-replay-"));
   const file = join(dir, "requests.json");

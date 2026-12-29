@@ -27,7 +27,7 @@ async function requestJson(request: Request) {
       if (bytes > cassetteLimits.body) throw new CassetteError("limit");
       body += decoder.decode(value, { stream: true });
     }
-    return cassetteJson(body + decoder.decode());
+    return bytes === 0 ? undefined : cassetteJson(body + decoder.decode());
   } catch (error) {
     if (!request.signal.aborted) cancel();
     throw error;
@@ -96,7 +96,10 @@ export function createReplayClient(project: Cassette, delays = false) {
         method: request.method as CassetteMethod,
         url: request.url,
       };
-      if (request.body) probe.body = await requestJson(request);
+      if (request.body) {
+        const body = await requestJson(request);
+        if (body !== undefined) probe.body = body;
+      }
       return probe;
     }, request.signal);
     return new Response(result.response || null, {
@@ -114,7 +117,7 @@ export function createReplayClient(project: Cassette, delays = false) {
           url: request.url(),
         };
         const raw = request.postData();
-        if (raw !== null) probe.body = cassetteJson(raw);
+        if (raw !== null && raw !== "") probe.body = cassetteJson(raw);
         return probe;
       });
     } catch {
