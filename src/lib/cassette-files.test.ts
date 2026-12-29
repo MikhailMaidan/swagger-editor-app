@@ -126,6 +126,16 @@ paths:
     ]);
   });
 
+  it("replays a long field list even when percent-encoding the commas would exceed the URL limit", () => {
+    const project = cassetteDemo();
+    const step = project.steps[4];
+    const fields = Array.from({ length: 400 }, (_, i) => "field" + i).join(",");
+    step.query = "fields=" + fields + "&tag=ice tea&tag=a%2Bb";
+    const player = createReplay(project);
+    const probe = exampleProbe(step);
+    expect(player.play(probe)).toMatchObject({ passed: true, step: 5 });
+  });
+
   it("keeps large scripts replayable when indentation alone exceeds the UTF-8 size limit", () => {
     const project = cassetteDemo();
     project.repeatLast = true;

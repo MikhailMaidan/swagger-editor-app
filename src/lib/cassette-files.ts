@@ -90,9 +90,17 @@ export function readCassette(text: string) {
   }
 }
 export function exampleProbe(step: Interaction): ReplayProbe {
-  const url =
-    step.path.replace(/\{[A-Za-z_][A-Za-z0-9_.-]*\}/g, "42") +
-    (step.query ? "?" + new URLSearchParams(step.query).toString() : "");
+  let url = step.path.replace(/\{[A-Za-z_][A-Za-z0-9_.-]*\}/g, "42");
+  if (step.query) {
+    let query = new URLSearchParams(step.query).toString();
+    if (url.length + 1 + query.length > cassetteLimits.url) {
+      // Preserve legal punctuation and existing escapes when form encoding expands the URL.
+      query = step.query.replace(/[\s\\\u0000-\u001f]/gu, (char) =>
+        char === " " ? "+" : encodeURIComponent(char),
+      );
+    }
+    url += "?" + query;
+  }
   const probe: ReplayProbe = { method: step.method, url };
   if (step.requestBody !== null) probe.body = cassetteJson(step.requestBody);
   return probe;
