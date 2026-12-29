@@ -66,6 +66,38 @@ it("runs the standalone Fetch and Playwright adapters offline against a shared o
   expect(result.status, result.stderr).toBe(0);
 });
 
+it("aborts queued Fetch calls promptly without advancing past an unfinished upload", () => {
+  const result = spawnSync(process.execPath, ["--input-type=module"], {
+    input:
+      exportCassette(cassetteDemo()) +
+      `
+      import assert from "node:assert/strict";
+      import { setImmediate } from "node:timers/promises";
+      const api = createClient();
+      let upload;
+      const first = api.fetch("/orders", {
+        method: "POST", duplex: "half",
+        body: new ReadableStream({ start(controller) { upload = controller; } })
+      });
+      const controller = new AbortController();
+      const queued = api.fetch("/orders/42", {signal: controller.signal});
+      const next = api.fetch("/orders/42");
+      const reason = new Error("cancel queued call");
+      controller.abort(reason);
+      const rejected = queued.catch(error => error);
+      assert.equal(await Promise.race([rejected, setImmediate("still queued")]), reason);
+      assert.equal(api.report().calls.length, 0);
+      upload.enqueue(new TextEncoder().encode('{"quantity":2,"sku":"tea"}'));
+      upload.close();
+      assert.equal((await first).status, 201);
+      assert.equal((await next).status, 503);
+      assert.deepEqual(api.report().calls.map(call => call.step), [4, 1]);
+    `,
+    encoding: "utf8",
+  });
+  expect(result.status, result.stderr).toBe(0);
+});
+
 it("treats empty Fetch and Playwright uploads as absent while matching JSON null separately", () => {
   const project = cassetteDemo();
   const post = project.steps[3];

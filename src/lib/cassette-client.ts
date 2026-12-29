@@ -36,6 +36,19 @@ async function requestJson(request: Request) {
     reader.releaseLock();
   }
 }
+// Reject the caller immediately while keeping the reservation queue in order.
+function waitForTurn<T>(turn: Promise<T>, signal?: AbortSignal) {
+  if (!signal) return turn;
+  if (signal.aborted) return Promise.reject(signal.reason);
+  return new Promise<T>((resolve, reject) => {
+    const abort = () => reject(signal.reason);
+    signal.addEventListener("abort", abort, { once: true });
+    turn
+      .then(resolve, reject)
+      .finally(() => signal.removeEventListener("abort", abort));
+  });
+}
+
 function sleep(ms: number, signal?: AbortSignal) {
   if (signal?.aborted) return Promise.reject(signal.reason);
   if (!ms) return Promise.resolve();
@@ -80,7 +93,7 @@ export function createReplayClient(project: Cassette, delays = false) {
       () => {},
       () => {},
     );
-    return turn.then(async (d) => {
+    return waitForTurn(turn, signal).then(async (d) => {
       if (delays) await sleep(d.delayMs, signal);
       return d;
     });
