@@ -57,6 +57,7 @@ import { FunnelPanel } from "@/components/funnel-panel";
 import { CapacityPanel } from "@/components/capacity-panel";
 import { DriftPanel } from "@/components/drift-panel";
 import { MaintenancePanel } from "@/components/maintenance-panel";
+import { CassettePanel } from "@/components/cassette-panel";
 import { RateLimitPanel } from "@/components/rate-limit-panel";
 import { AuthorizationPanel } from "@/components/authorization-panel";
 import { IdempotencyPanel } from "@/components/idempotency-panel";
@@ -2084,6 +2085,11 @@ export function SwaggerWorkspace({
           id: "workspace-tool-maintenance",
           label: "maint.title",
         },
+        {
+          group: "testing",
+          id: "workspace-tool-cassette",
+          label: "tape.title",
+        },
         { group: "testing", id: "workspace-tool-webhook", label: "hook.title" },
         { group: "testing", id: "workspace-tool-json-rpc", label: "rpc.title" },
         { group: "testing", id: "workspace-tool-cors", label: "cors.title" },
@@ -2506,6 +2512,11 @@ export function SwaggerWorkspace({
           group: "quality",
           id: "workspace-tool-maintenance",
           label: "maint.title",
+        },
+        {
+          group: "testing",
+          id: "workspace-tool-cassette",
+          label: "tape.title",
         },
         { group: "testing", id: "workspace-tool-webhook", label: "hook.title" },
         { group: "testing", id: "workspace-tool-json-rpc", label: "rpc.title" },
@@ -3610,6 +3621,14 @@ export function SwaggerWorkspace({
           tabIndex={-1}
         >
           <MaintenancePanel getSchemaText={toolHandlers.getSchemaText} />
+        </div>
+
+        <div
+          className="workspace-tool scroll-mt-40 outline-none"
+          id="workspace-tool-cassette"
+          tabIndex={-1}
+        >
+          <CassettePanel getSchemaText={toolHandlers.getSchemaText} />
         </div>
 
         <div

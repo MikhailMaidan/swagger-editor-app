@@ -9,6 +9,7 @@ Next.js, React, TypeScript, and Tailwind CSS.
 
 ## Features
 
+- [API replay studio](docs/api-replay.md) for turning HAR captures and OpenAPI examples into editable offline responses, testing retries and polling, and exporting Fetch, Playwright and Node CI fixtures
 - [API maintenance window planner](docs/api-maintenance.md) for ranking low-traffic windows from access logs, HAR captures or hourly counts, checking team availability and blackouts, comparing impact and exporting tentative calendar events
 - [API response drift monitor](docs/api-response-drift.md) for comparing JSON, NDJSON and HAR batches, inspecting field distributions, and running baseline checks in CI
 - [API capacity and autoscaling planner](docs/api-capacity-planner.md) for comparing fixed and adaptive replica pools, replaying synthetic or recorded traffic, inspecting queues and latency, estimating running costs, and finding the smallest pool that meets service goals
