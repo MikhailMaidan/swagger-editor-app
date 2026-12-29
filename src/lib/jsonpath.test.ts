@@ -77,6 +77,34 @@ describe("RFC 9535 JSONPath", () => {
     ]);
   });
 
+  it("keeps descendant matches in depth-first order with independent paths", () => {
+    const doc: JsonPathValue = {
+      branches: [{ target: 1, child: { target: 2 } }, { target: 3 }],
+      target: 0,
+    };
+    expect(queryJsonPath("$..target", doc)).toEqual([
+      { value: 0, location: ["target"] },
+      { value: 1, location: ["branches", 0, "target"] },
+      { value: 2, location: ["branches", 0, "child", "target"] },
+      { value: 3, location: ["branches", 1, "target"] },
+    ]);
+    expect(values("$..['target','target']", doc)).toEqual([
+      0, 0, 1, 1, 2, 2, 3, 3,
+    ]);
+  });
+
+  it("finds a single descendant at the end of a deep path", () => {
+    let doc: JsonPathValue = { target: 42 };
+    for (let i = 0; i < 3500; i++) doc = { child: doc };
+    const matches = queryJsonPath("$..target", doc);
+    expect(matches).toHaveLength(1);
+    expect(matches[0].value).toBe(42);
+    expect(matches[0].location).toEqual([
+      ...Array(3500).fill("child"),
+      "target",
+    ]);
+  });
+
   it("implements slices with negative steps and clamped bounds", () => {
     const letters = ["a", "b", "c", "d", "e", "f", "g"];
     expect(values("$[1:3]", letters)).toEqual(["b", "c"]);

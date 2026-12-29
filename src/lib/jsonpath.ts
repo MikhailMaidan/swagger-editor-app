@@ -535,17 +535,19 @@ function children(node: JsonPathNode): JsonPathNode[] {
   return [];
 }
 
-function descendants(node: JsonPathNode, budget: Budget): JsonPathNode[] {
-  const out: JsonPathNode[] = [];
+// Apply selectors as we visit each node so unmatched paths can be released.
+function* descendants(
+  node: JsonPathNode,
+  budget: Budget,
+): Generator<JsonPathNode> {
   const stack = [node];
   while (stack.length) {
     const next = stack.pop()!;
     spend(budget);
-    out.push(next);
+    yield next;
     const kids = children(next);
     for (let i = kids.length - 1; i >= 0; i--) stack.push(kids[i]);
   }
-  return out;
 }
 
 function sliceIndexes(
