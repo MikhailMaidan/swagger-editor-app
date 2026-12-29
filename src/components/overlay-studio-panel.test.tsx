@@ -34,6 +34,21 @@ const button = (name: string) => screen.getByRole("button", { name });
 const change = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
+function startImport() {
+  let finish!: (text: string) => void;
+  const pending = new Promise<string>((resolve) => {
+    finish = resolve;
+  });
+  fireEvent.change(screen.getByLabelText(en["overlay.file"]), {
+    target: { files: [{ size: 100, text: () => pending }] },
+  });
+  return (text: string) =>
+    act(async () => {
+      finish(text);
+      await pending;
+    });
+}
+
 async function setup() {
   let editor = original;
   const apply = vi.fn((value: string) => {
@@ -345,6 +360,40 @@ describe("OverlayStudioPanel", () => {
       "rsswag-overlay.yaml",
       "application/yaml",
     );
+  });
+
+  it("keeps an overlay import running while querying and copying a matched path", async () => {
+    await setup();
+    const finish = startImport();
+    fireEvent.click(button(en["overlay.runQuery"]));
+    const path = "$['paths']['/legacy']['get']";
+    await act(async () => {
+      fireEvent.click(button(en["overlay.copyPath"].replace("{path}", path)));
+    });
+    expect(screen.getByText(en["overlay.loading"])).toBeVisible();
+    await finish("overlay: 1.1.0");
+    expect(screen.getByLabelText(en["overlay.document"])).toHaveValue(
+      "overlay: 1.1.0",
+    );
+    expect(screen.getByText(en["overlay.imported"])).toBeVisible();
+    expect(screen.getByText(path)).toBeVisible();
+    expect(screen.queryByText(en["overlay.loading"])).toBeNull();
+  });
+
+  it("ignores older file reads after another selection or a manual edit", async () => {
+    await setup();
+    const first = startImport();
+    const second = startImport();
+    await first("old file");
+    expect(screen.getByText(en["overlay.loading"])).toBeVisible();
+    expect(screen.getByLabelText(en["overlay.document"])).toHaveValue("");
+    change(en["overlay.document"], "manual edit");
+    await second("new file");
+    expect(screen.getByLabelText(en["overlay.document"])).toHaveValue(
+      "manual edit",
+    );
+    expect(screen.queryByText(en["overlay.imported"])).toBeNull();
+    expect(screen.queryByText(en["overlay.loading"])).toBeNull();
   });
 
   it("imports overlay files and exports the overlay and result", async () => {

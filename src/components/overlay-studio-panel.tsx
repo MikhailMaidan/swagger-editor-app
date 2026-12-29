@@ -69,10 +69,12 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
   );
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const generation = useRef(0);
+  const feedbackGeneration = useRef(0);
+  const importGeneration = useRef(0);
   useEffect(
     () => () => {
-      generation.current++;
+      feedbackGeneration.current++;
+      importGeneration.current++;
     },
     [],
   );
@@ -86,8 +88,7 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
   }, [preview, format]);
 
   function resetFeedback() {
-    generation.current++;
-    setLoading(false);
+    feedbackGeneration.current++;
     setFeedback(null);
   }
   function fail(error: unknown) {
@@ -144,6 +145,9 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
   }
 
   function changeOverlay(text: string) {
+    // Only replacing the overlay or selecting another file supersedes a read.
+    importGeneration.current++;
+    setLoading(false);
     resetFeedback();
     setOverlayText(text);
     setPreview(null);
@@ -165,22 +169,23 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
 
   async function readFile(file: File) {
     resetFeedback();
-    const token = generation.current;
+    const token = ++importGeneration.current;
     setLoading(true);
+    let text: string;
     try {
       if (file.size > MAX_TRANSFORM_BYTES) throw new OverlayError("limit");
-      const text = await file.text();
-      if (token !== generation.current) return;
-      setOverlayText(text);
-      setPreview(null);
-      setFeedback({ key: "overlay.imported", error: false });
+      text = await file.text();
     } catch (error) {
-      if (token === generation.current)
-        if (error instanceof OverlayError) fail(error);
-        else setFeedback({ key: "overlay.error.read", error: true });
-    } finally {
-      if (token === generation.current) setLoading(false);
+      if (token !== importGeneration.current) return;
+      setLoading(false);
+      resetFeedback();
+      if (error instanceof OverlayError) fail(error);
+      else setFeedback({ key: "overlay.error.read", error: true });
+      return;
     }
+    if (token !== importGeneration.current) return;
+    changeOverlay(text);
+    setFeedback({ key: "overlay.imported", error: false });
   }
 
   async function exportText(
@@ -190,11 +195,11 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
     type: string,
   ) {
     resetFeedback();
-    const token = generation.current;
+    const token = feedbackGeneration.current;
     const ok = copy
       ? await writeTextToClipboard(text)
       : downloadTextFile(text, fileName, type);
-    if (token === generation.current)
+    if (token === feedbackGeneration.current)
       setFeedback({
         key: ok
           ? copy
@@ -268,8 +273,7 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
         current.document,
         `${current.title} changes`,
       );
-      setOverlayText(serializeOverlay(overlay, current.format));
-      setPreview(null);
+      changeOverlay(serializeOverlay(overlay, current.format));
       setFeedback({
         key: "overlay.generated",
         error: false,
