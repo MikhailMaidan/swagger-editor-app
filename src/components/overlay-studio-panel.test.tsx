@@ -113,11 +113,38 @@ describe("OverlayStudioPanel", () => {
     );
   });
 
+  it("preserves pasted line breaks instead of joining JSONPath member names", async () => {
+    const user = userEvent.setup();
+    await setup();
+    const input = screen.getByLabelText(en["overlay.query"]);
+    const query = "$.info.ti\ntle";
+    await user.clear(input);
+    await user.paste(query);
+    expect(input).toHaveValue(query);
+    await user.keyboard("{Enter}");
+    expect(input).toBeInvalid();
+    expect(input).toHaveProperty("selectionStart", query.indexOf("\n"));
+    expect(screen.queryByText('"Shop"')).toBeNull();
+  });
+
+  it("inserts a line break with Shift+Enter and runs the multiline query with Enter", async () => {
+    const user = userEvent.setup();
+    await setup();
+    const input = screen.getByLabelText(en["overlay.query"]);
+    await user.clear(input);
+    await user.keyboard("$.info{Shift>}{Enter}{/Shift}");
+    expect(input).toHaveValue("$.info\n");
+    expect(screen.queryByRole("status")).toBeNull();
+    await user.keyboard(".title{Enter}");
+    expect(input).toHaveValue("$.info\n.title");
+    expect(screen.getByText('"Shop"')).toBeVisible();
+  });
+
   it("focuses the JSONPath error and clears its accessible description on edit", async () => {
     await setup();
     const input = screen.getByLabelText(
       en["overlay.query"],
-    ) as HTMLInputElement;
+    ) as HTMLTextAreaElement;
     const query = "$['🚀'][?length(@)]";
     change(en["overlay.query"], query);
     fireEvent.click(button(en["overlay.runQuery"]));
@@ -135,7 +162,7 @@ describe("OverlayStudioPanel", () => {
 
     change(en["overlay.query"], "$.paths[");
     expect(input).toBeValid();
-    expect(input).not.toHaveAttribute("aria-describedby");
+    expect(input).toHaveAccessibleDescription(en["overlay.queryKeys"]);
     input.setSelectionRange(0, 0);
     fireEvent.keyDown(input, { key: "Enter" });
     expect(input.selectionStart).toBe(input.value.length);
@@ -146,7 +173,7 @@ describe("OverlayStudioPanel", () => {
     await setup();
     const input = screen.getByLabelText(
       en["overlay.query"],
-    ) as HTMLInputElement;
+    ) as HTMLTextAreaElement;
     const run = button(en["overlay.runQuery"]);
     const atLimit = "$" + " ".repeat(MAX_JSONPATH_LENGTH - 6) + ".info";
     const pasted = atLimit + ".title";

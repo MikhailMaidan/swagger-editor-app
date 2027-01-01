@@ -58,7 +58,8 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("$.paths.*[?@.deprecated == true]");
   const [queryResult, setQueryResult] = useState<QueryResult | null>(null);
-  const queryInput = useRef<HTMLInputElement>(null);
+  const queryInput = useRef<HTMLTextAreaElement>(null);
+  const queryHintId = useId();
   const queryErrorId = useId();
   // Native maxLength can silently turn a pasted query into a different valid query.
   const queryTooLong = query.length > MAX_JSONPATH_LENGTH;
@@ -313,10 +314,13 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
             <h3 className="font-bold">{t("overlay.queryHeading")}</h3>
             <label className="block text-xs font-bold">
               {t("overlay.query")}
-              <input
+              <textarea
                 ref={queryInput}
+                rows={2}
                 aria-invalid={queryError !== null}
-                aria-describedby={queryError ? queryErrorId : undefined}
+                aria-describedby={
+                  queryError ? `${queryErrorId} ${queryHintId}` : queryHintId
+                }
                 className={`${inputClass} font-mono`}
                 value={query}
                 spellCheck={false}
@@ -325,6 +329,7 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
                   // Enter that confirms an IME composition is not a submit.
                   if (
                     event.key === "Enter" &&
+                    !event.shiftKey &&
                     !isComposingKeyboardEvent(event)
                   ) {
                     event.preventDefault();
@@ -333,14 +338,19 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
                 }}
               />
             </label>
-            <button
-              type="button"
-              className={buttonClass}
-              onClick={runQuery}
-              disabled={queryTooLong}
-            >
-              {t("overlay.runQuery")}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                className={buttonClass}
+                onClick={runQuery}
+                disabled={queryTooLong}
+              >
+                {t("overlay.runQuery")}
+              </button>
+              <span id={queryHintId} className="text-xs text-slate-600">
+                {t("overlay.queryKeys")}
+              </span>
+            </div>
             {queryError && (
               <p
                 id={queryErrorId}

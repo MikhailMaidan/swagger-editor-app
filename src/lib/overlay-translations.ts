@@ -9,6 +9,7 @@ const en = {
   "overlay.queryHeading": "JSONPath query",
   "overlay.query": "JSONPath query against the editor document",
   "overlay.runQuery": "Run query",
+  "overlay.queryKeys": "Press Enter to run or Shift+Enter for a new line.",
   "overlay.queryCount": "{count} nodes matched; showing {shown}.",
   "overlay.copy": "Copy",
   "overlay.copyPointer": "Copy JSON Pointer",
@@ -141,6 +142,8 @@ const ru: Record<keyof typeof en, string> = {
   "overlay.queryHeading": "Запрос JSONPath",
   "overlay.query": "Запрос JSONPath к документу редактора",
   "overlay.runQuery": "Выполнить запрос",
+  "overlay.queryKeys":
+    "Enter выполняет запрос, Shift+Enter добавляет новую строку.",
   "overlay.queryCount": "Найдено узлов: {count}; показано: {shown}.",
   "overlay.copy": "Копировать",
   "overlay.copyPointer": "Копировать JSON Pointer",
