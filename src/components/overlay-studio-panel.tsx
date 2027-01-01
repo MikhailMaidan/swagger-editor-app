@@ -45,7 +45,7 @@ type Feedback = {
 };
 type QueryResult =
   | ({ ok: true } & ReturnType<typeof runOverlayQuery>)
-  | { ok: false; key: TranslationKey; position: string };
+  | { ok: false; error: JsonPathError };
 
 export const OverlayStudioPanel = memo(function OverlayStudioPanel({
   getSchemaText,
@@ -63,11 +63,26 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
   const queryErrorId = useId();
   // Native maxLength can silently turn a pasted query into a different valid query.
   const queryTooLong = query.length > MAX_JSONPATH_LENGTH;
-  const queryError = queryTooLong
-    ? t("overlay.queryTooLong", { limit: String(MAX_JSONPATH_LENGTH) })
-    : queryResult?.ok === false
-      ? t(queryResult.key, { position: queryResult.position })
-      : null;
+  let queryError = null;
+  if (queryTooLong) {
+    queryError = t("overlay.queryTooLong", {
+      limit: String(MAX_JSONPATH_LENGTH),
+    });
+  } else if (queryResult?.ok === false) {
+    const { error } = queryResult;
+    queryError = t(`overlay.queryError.${error.code}`, {
+      position: String(error.characterNumber(query)),
+    });
+    if (error.code !== "limit" && query.includes("\n")) {
+      const { line, column } = error.lineAndColumn(query);
+      queryError +=
+        " " +
+        t("overlay.queryLocation", {
+          line: String(line),
+          column: String(column),
+        });
+    }
+  }
   const [overlayText, setOverlayText] = useState("");
   const [preview, setPreview] = useState<OverlayPreview | null>(null);
   const [format, setFormat] = useState<SchemaFormat>("yaml");
@@ -137,11 +152,7 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
       setQueryResult({ ok: true, ...result });
     } catch (error) {
       if (error instanceof JsonPathError) {
-        setQueryResult({
-          ok: false,
-          key: `overlay.queryError.${error.code}`,
-          position: String(error.characterNumber(query)),
-        });
+        setQueryResult({ ok: false, error });
         if (error.code !== "limit" && queryInput.current) {
           queryInput.current.focus();
           queryInput.current.setSelectionRange(error.position, error.position);

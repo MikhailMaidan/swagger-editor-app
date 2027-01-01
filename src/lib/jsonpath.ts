@@ -37,6 +37,15 @@ export class JsonPathError extends Error {
   characterNumber(query: string) {
     return countCodePoints(query.slice(0, this.position)) + 1;
   }
+
+  /** One-based line and Unicode column at the same offset as the editor caret. */
+  lineAndColumn(query: string) {
+    const lines = query.slice(0, this.position).split(/\r\n?|\n/);
+    return {
+      line: lines.length,
+      column: countCodePoints(lines[lines.length - 1]) + 1,
+    };
+  }
 }
 
 export const MAX_JSONPATH_LENGTH = 4096;

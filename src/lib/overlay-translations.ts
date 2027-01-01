@@ -29,6 +29,7 @@ const en = {
     "The query is not well-typed: a function or comparison is used where its result type is not allowed (character {position}).",
   "overlay.queryError.limit":
     "The query exceeds the length, nesting or evaluation limit.",
+  "overlay.queryLocation": "Line {line}, column {column}.",
   "overlay.documentHeading": "Overlay document",
   "overlay.document": "Overlay document (YAML or JSON)",
   "overlay.example": "Load example overlay",
@@ -164,6 +165,7 @@ const ru: Record<keyof typeof en, string> = {
     "Запрос некорректно типизирован: функция или сравнение используется там, где тип результата недопустим (символ {position}).",
   "overlay.queryError.limit":
     "Запрос превышает ограничение длины, вложенности или объёма вычислений.",
+  "overlay.queryLocation": "Строка {line}, столбец {column}.",
   "overlay.documentHeading": "Документ Overlay",
   "overlay.document": "Документ Overlay (YAML или JSON)",
   "overlay.example": "Загрузить пример Overlay",

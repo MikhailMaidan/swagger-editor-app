@@ -156,6 +156,28 @@ describe("RFC 9535 JSONPath", () => {
     ).toBe(6);
   });
 
+  it.each(["\n", "\r\n", "\r"])(
+    "counts blank lines and Unicode columns with %j line breaks",
+    (newline) => {
+      const prefix = ["$", "", ".🚀"].join(newline);
+      expect(
+        new JsonPathError("syntax", prefix.length).lineAndColumn(prefix + "["),
+      ).toEqual({
+        line: 3,
+        column: 3,
+      });
+      const incomplete = "$[" + newline;
+      expect(
+        new JsonPathError("syntax", incomplete.length).lineAndColumn(
+          incomplete,
+        ),
+      ).toEqual({
+        line: 2,
+        column: 1,
+      });
+    },
+  );
+
   it("compares strings by Unicode scalar value and treats missing as Nothing", () => {
     // U+FF61 sorts after U+1F600 in UTF-16 units but before it by code point.
     expect(values("$[?@ < '😀']", ["｡", "\u{1f601}"])).toEqual(["｡"]);

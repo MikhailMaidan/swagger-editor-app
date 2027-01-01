@@ -140,6 +140,24 @@ describe("OverlayStudioPanel", () => {
     expect(screen.getByText('"Shop"')).toBeVisible();
   });
 
+  it("reports the multiline error at the caret and translates its Unicode column", async () => {
+    await setup();
+    const input = screen.getByLabelText(en["overlay.query"]);
+    const query = "$[\n  ?@.🚀 == flase\n]";
+    change(en["overlay.query"], query);
+    fireEvent.click(button(en["overlay.runQuery"]));
+    expect(input).toHaveProperty("selectionStart", query.indexOf("flase"));
+    expect(input).toHaveAccessibleDescription(
+      /character 14.*Line 2, column 11/,
+    );
+    try {
+      act(() => setAppLanguage("ru"));
+      expect(input).toHaveAccessibleDescription(/Строка 2, столбец 11/);
+    } finally {
+      act(() => setAppLanguage("en"));
+    }
+  });
+
   it("focuses the JSONPath error and clears its accessible description on edit", async () => {
     await setup();
     const input = screen.getByLabelText(
