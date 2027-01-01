@@ -417,6 +417,29 @@ describe("OverlayStudioPanel", () => {
     ).not.toBeInTheDocument();
   });
 
+  it.each(["target", "copy"])(
+    "locates errors inside a multiline action %s query",
+    async (field) => {
+      await setup();
+      const query = "$[\n  ?@.🚀 == flase\n]";
+      change(
+        en["overlay.document"],
+        YAML.stringify({
+          overlay: "1.1.0",
+          info: { title: "Test", version: "1" },
+          actions: [{ target: "$.info", [field]: query }],
+        }),
+      );
+      fireEvent.click(button(en["overlay.preview"]));
+      const alert = screen.getByRole("alert");
+      expect(alert).toHaveTextContent(
+        field === "copy" ? "The copy source" : "The target",
+      );
+      expect(alert).toHaveTextContent("JSONPath line 2, column 11.");
+      expect(alert).toHaveTextContent("(syntax, 14)");
+    },
+  );
+
   it("generates a verified overlay from edits since a baseline", async () => {
     const { apply, edit, getEditor } = await setup();
     expect(button(en["overlay.generate"])).toBeDisabled();

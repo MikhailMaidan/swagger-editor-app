@@ -301,6 +301,22 @@ describe("OpenAPI Overlay application", () => {
     fails(() => apply([{ target: "$.openapi", remove: true }]), "result");
   });
 
+  it("identifies empty and malformed copy queries separately from the action target", () => {
+    expect(() => parseOverlay(overlay([{ target: "$", copy: "" }]))).toThrow(
+      expect.objectContaining({ code: "structure", detail: "copy", action: 0 }),
+    );
+    const copy = "$[\r\n  ?@.🚀 == flase\r\n]";
+    expect(() =>
+      parseOverlay(overlay([{ target: "$" }, { target: "$", copy }])),
+    ).toThrow(
+      expect.objectContaining({
+        code: "copyQuery",
+        action: 1,
+        queryLocation: { line: 2, column: 11 },
+      }),
+    );
+  });
+
   it("treats __proto__ members as data", () => {
     const result = apply([
       {

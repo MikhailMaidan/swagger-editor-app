@@ -42,6 +42,7 @@ type Feedback = {
   values?: Record<string, string>;
   action?: number | null;
   detail?: string;
+  queryLocation?: OverlayError["queryLocation"];
 };
 type QueryResult =
   | ({ ok: true } & ReturnType<typeof runOverlayQuery>)
@@ -121,6 +122,7 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
         error: true,
         action: error.action,
         detail: error.detail,
+        queryLocation: error.queryLocation,
       });
     else if (error instanceof TransformError)
       setFeedback({
@@ -576,10 +578,27 @@ export const OverlayStudioPanel = memo(function OverlayStudioPanel({
                 ? `${t("overlay.actionPrefix", { number: String(feedback.action + 1) })} `
                 : null}
               {t(feedback.key, feedback.values)}
+              {feedback.queryLocation && (
+                <>
+                  {" "}
+                  {t("overlay.actionQueryLocation", {
+                    line: String(feedback.queryLocation.line),
+                    column: String(feedback.queryLocation.column),
+                  })}
+                </>
+              )}
               {feedback.detail ? (
                 <>
                   {" "}
-                  <code className="break-all">{feedback.detail}</code>
+                  <code
+                    className={
+                      feedback.queryLocation
+                        ? "mt-1 block max-h-40 overflow-auto whitespace-pre-wrap break-all"
+                        : "break-all"
+                    }
+                  >
+                    {feedback.detail}
+                  </code>
                 </>
               ) : null}
             </p>

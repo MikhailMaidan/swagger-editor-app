@@ -42,6 +42,7 @@ export type OverlayErrorCode =
   | "actions"
   | "field"
   | "target"
+  | "copyQuery"
   | "both"
   | "reusable"
   | "copyVersion"
@@ -62,6 +63,8 @@ export class OverlayError extends Error {
     public action: number | null = null,
     /** Technical detail shown verbatim, e.g. a field name or path. */
     public detail = "",
+    /** One-based location within a multiline JSONPath expression. */
+    public queryLocation?: { line: number; column: number },
   ) {
     super(code);
     this.name = "OverlayError";
@@ -151,17 +154,24 @@ function readStructuredText(text: string): unknown {
   }
 }
 
-function compileTarget(text: unknown, action: number): ParsedJsonPath {
+function compileActionQuery(
+  text: unknown,
+  action: number,
+  field: "target" | "copy",
+): ParsedJsonPath {
   if (typeof text !== "string" || !text)
-    throw new OverlayError("structure", action, "target");
+    throw new OverlayError("structure", action, field);
   try {
     return parseJsonPath(text);
   } catch (error) {
     if (error instanceof JsonPathError)
       throw new OverlayError(
-        "target",
+        field === "copy" ? "copyQuery" : "target",
         action,
         `${text} (${error.code}, ${error.characterNumber(text)})`,
+        error.code !== "limit" && /[\r\n]/.test(text)
+          ? error.lineAndColumn(text)
+          : undefined,
       );
     throw error;
   }
@@ -228,7 +238,7 @@ export function validateOverlay(value: unknown): OverlayDocument {
         if (!allowed.has(key) && !extension(key))
           throw new OverlayError("field", index, key);
       }
-      const query = compileTarget(raw.target, index);
+      const query = compileActionQuery(raw.target, index, "target");
       if (raw.description !== undefined && typeof raw.description !== "string")
         throw new OverlayError("structure", index, "description");
       if (raw.remove !== undefined && typeof raw.remove !== "boolean")
@@ -250,7 +260,7 @@ export function validateOverlay(value: unknown): OverlayDocument {
           ...base,
           kind: "copy",
           copy: raw.copy,
-          copyQuery: compileTarget(raw.copy, index),
+          copyQuery: compileActionQuery(raw.copy, index, "copy"),
         };
       }
       return { ...base, kind: "none" };

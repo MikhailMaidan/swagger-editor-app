@@ -30,6 +30,7 @@ const en = {
   "overlay.queryError.limit":
     "The query exceeds the length, nesting or evaluation limit.",
   "overlay.queryLocation": "Line {line}, column {column}.",
+  "overlay.actionQueryLocation": "JSONPath line {line}, column {column}.",
   "overlay.documentHeading": "Overlay document",
   "overlay.document": "Overlay document (YAML or JSON)",
   "overlay.example": "Load example overlay",
@@ -101,6 +102,8 @@ const en = {
   "overlay.error.field":
     "Unknown field. Only specification fields and x- extensions are allowed.",
   "overlay.error.target": "The target is not a valid RFC 9535 JSONPath query.",
+  "overlay.error.copyQuery":
+    "The copy source is not a valid RFC 9535 JSONPath query.",
   "overlay.error.both": "An action cannot have both update and copy.",
   "overlay.error.reusable":
     "Overlay 1.2 reusable action references ($ref) are not supported.",
@@ -166,6 +169,8 @@ const ru: Record<keyof typeof en, string> = {
   "overlay.queryError.limit":
     "Запрос превышает ограничение длины, вложенности или объёма вычислений.",
   "overlay.queryLocation": "Строка {line}, столбец {column}.",
+  "overlay.actionQueryLocation":
+    "Строка {line}, столбец {column} в запросе JSONPath.",
   "overlay.documentHeading": "Документ Overlay",
   "overlay.document": "Документ Overlay (YAML или JSON)",
   "overlay.example": "Загрузить пример Overlay",
@@ -238,6 +243,8 @@ const ru: Record<keyof typeof en, string> = {
     "Неизвестное поле. Разрешены только поля спецификации и расширения x-.",
   "overlay.error.target":
     "Цель не является корректным запросом JSONPath по RFC 9535.",
+  "overlay.error.copyQuery":
+    "Источник копирования не является корректным запросом JSONPath по RFC 9535.",
   "overlay.error.both":
     "Действие не может содержать одновременно update и copy.",
   "overlay.error.reusable":
